@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: crowd-stampede-iot
+    runtime: node
+    plan: free
+    rootDir: dashboard
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: MQTT_TOPIC
+        value: crowd_stampede/amiisha11/zone1/telemetry

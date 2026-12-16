@@ -1,0 +1,12 @@
+{
+  "name": "crowd-stampede-dashboard",
+  "version": "1.0.0",
+  "description": "Live MQTT IoT Command Center and automatic CSV recorder for the ESP32 Crowd Density & Stampede Prediction project",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1"
+  }
+}

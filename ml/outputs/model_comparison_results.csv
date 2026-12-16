@@ -1,0 +1,7 @@
+Model,5-Fold CV (%),Test Accuracy (%),Precision (%),Recall (%),F1-Score (%),Train (ms),Infer/Sample (ms)
+Random Forest,89.9,89.65,89.67,89.65,89.64,1011.2,0.063
+Gradient Boosting,90.2,89.28,89.33,89.28,89.29,3844.3,0.0145
+K-Nearest Neighbors,87.68,88.54,88.75,88.54,88.51,5.6,0.022
+SVM (RBF Kernel),89.59,87.8,87.99,87.8,87.81,242.1,0.0459
+Decision Tree,85.34,85.77,86.3,85.77,85.78,14.4,0.0028
+Logistic Regression,82.26,82.07,82.02,82.07,82.0,31.0,0.0045

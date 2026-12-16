@@ -1,0 +1,77 @@
+[
+  {
+    "id": "tab_crowd_monitor",
+    "type": "tab",
+    "label": "Crowd Stampede Monitor",
+    "disabled": false,
+    "info": "Import into Node-RED to receive live ESP32 MQTT telemetry and log to CSV"
+  },
+  {
+    "id": "broker_hivemq",
+    "type": "mqtt-broker",
+    "name": "HiveMQ Public",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "mqtt_in_crowd",
+    "type": "mqtt in",
+    "z": "tab_crowd_monitor",
+    "name": "ESP32 Crowd Telemetry",
+    "topic": "crowd_stampede/student01/zone1/telemetry",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "broker_hivemq",
+    "x": 160,
+    "y": 140,
+    "wires": [["debug_telemetry", "csv_formatter"]]
+  },
+  {
+    "id": "debug_telemetry",
+    "type": "debug",
+    "z": "tab_crowd_monitor",
+    "name": "Live Telemetry JSON",
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "x": 440,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "csv_formatter",
+    "type": "csv",
+    "z": "tab_crowd_monitor",
+    "name": "Convert JSON to CSV Row",
+    "sep": ",",
+    "hdrin": false,
+    "hdrout": "none",
+    "multi": "one",
+    "ret": "\\n",
+    "temp": "timestamp_ms,aerial_density,density_rate,entry_dist_cm,exit_dist_cm,net_inflow,pir_motion,temp_c,humidity_pct,heat_index_c,noise_db,vib_g,local_risk",
+    "x": 460,
+    "y": 160,
+    "wires": [["file_csv_out"]]
+  },
+  {
+    "id": "file_csv_out",
+    "type": "file",
+    "z": "tab_crowd_monitor",
+    "name": "Append to crowd_data.csv",
+    "filename": "crowd_data.csv",
+    "filenameType": "str",
+    "appendNewline": false,
+    "createDir": true,
+    "overwriteFile": "false",
+    "encoding": "none",
+    "x": 740,
+    "y": 160,
+    "wires": [[]]
+  }
+]

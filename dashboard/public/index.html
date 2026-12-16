@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrowdGuard · Stampede Prediction Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===================== ICON RAIL ===================== -->
+  <aside class="rail">
+    <div class="logo" title="CrowdGuard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+    </div>
+    <button class="rail-btn active" data-view="live" data-tip="Live Monitor" onclick="showView('live')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></button>
+    <button class="rail-btn" data-view="results" data-tip="AI Results" onclick="showView('results')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></button>
+    <button class="rail-btn" data-view="data" data-tip="Dataset" onclick="showView('data')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg></button>
+    <button class="rail-btn" data-view="arch" data-tip="Architecture" onclick="showView('arch')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></button>
+    <button class="rail-btn" data-view="guide" data-tip="Guide &amp; Help" onclick="showView('guide')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" data-tip="Download dataset CSV" onclick="window.location='/api/download-csv'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></button>
+  </aside>
+
+  <!-- ===================== TOP BAR ===================== -->
+  <header class="topbar">
+    <div class="chips">
+      <div class="chip" title="Connection to the HiveMQ MQTT broker on the internet"><span id="mqttDot" class="dot"></span><span id="mqttText">Connecting…</span></div>
+      <div class="chip" title="Where the live data is coming from"><span id="srcDot" class="dot"></span><span id="srcText">No live data</span></div>
+      <div class="chip" title="Whether new readings are being saved to the CSV dataset"><span id="recDot" class="dot"></span><span id="recText">Recording off</span></div>
+      <div class="chip" title="Whether the Colab AI server is sending predictions"><span id="aiDot" class="dot"></span><span id="aiText">AI offline</span></div>
+    </div>
+    <div class="top-actions">
+      <label class="explain-toggle" title="Show an explanation under every section">
+        <input type="checkbox" id="explainToggle" onchange="setExplain(this.checked)" />
+        <span class="pill-switch"></span><span>Explain</span>
+      </label>
+      <button class="icon-btn" id="themeBtn" title="Switch dark / light mode" onclick="toggleTheme()">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <button class="icon-btn" title="Show / hide the right Details panel" onclick="toggleDetails()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== LEFT: SENSOR CHANNELS ===================== -->
+  <aside class="side">
+    <div class="side-head">
+      <div class="side-title">Zone 1 · Main Gate</div>
+      <div class="side-sub"><span id="totalRows">0</span> readings in dataset · updated <span id="lastUpdate">never</span></div>
+    </div>
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="filterInput" placeholder="Filter sensors…" oninput="filterRows(this.value)" />
+    </div>
+    <div class="side-hint">Click any sensor to see what it measures, its danger limits and a live mini-chart.</div>
+    <div class="list" id="sensorList"></div>
+    <div class="side-foot">
+      <label class="field-label" for="topicInput">MQTT topic (must match Wokwi sketch.ino)</label>
+      <input id="topicInput" class="text-input" type="text" value="crowd_stampede/amiisha11/zone1/telemetry" />
+      <button class="btn" onclick="updateTopic()">Apply topic</button>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="main">
+    <div class="viewbar">
+      <button class="view-btn active" data-view="live" onclick="showView('live')">Live Monitor</button>
+      <button class="view-btn" data-view="results" onclick="showView('results')">AI Results</button>
+      <button class="view-btn" data-view="data" onclick="showView('data')">Dataset</button>
+      <button class="view-btn" data-view="arch" onclick="showView('arch')">Architecture</button>
+      <button class="view-btn" data-view="guide" onclick="showView('guide')">Guide &amp; Help</button>
+    </div>
+
+    <div class="canvas" id="canvas">
+
+      <!-- ===================== LIVE MONITOR ===================== -->
+      <section id="view-live" class="view active">
+        <div class="page-head">
+          <div>
+            <h1>Live Monitor</h1>
+            <p>Real-time view of Zone 1. Every second the ESP32 sends sensor readings, the edge rules score the risk, and the AI (if running) gives its own prediction.</p>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="panel empty">
+          <div class="empty-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+          </div>
+          <div class="empty-body">
+            <h3>No live data yet — that is why the values are blank</h3>
+            <p>The live screen only fills in when sensor readings arrive. You have two options:</p>
+            <div class="empty-options">
+              <div class="opt">
+                <b>Option A · Demo replay (instant)</b>
+                <span>Plays back your 541 recorded readings so you can explore the app without Wokwi. Nothing is saved.</span>
+                <div class="speed-row">
+                  <button class="btn accent" onclick="startReplay(1)">▶ Play demo · 1×</button>
+                  <button class="btn" onclick="startReplay(3)">3×</button>
+                  <button class="btn" onclick="startReplay(8)">8×</button>
+                </div>
+              </div>
+              <div class="opt">
+                <b>Option B · Real simulation</b>
+                <span>Open your Wokwi project and press ▶ Play. Data appears here within 2–5 seconds. Keep Wokwi visible on screen (browsers slow down hidden tabs).</span>
+                <button class="btn" onclick="showView('guide'); scrollToId('g-start')">How to connect Wokwi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Replay bar -->
+        <div id="replayBar" class="replay-bar">
+          <span class="dot warn"></span>
+          <b>Demo replay</b>
+          <span class="muted">Showing recorded data (not live). Row <span id="replayPos">0</span> / <span id="replayTotal">0</span></span>
+          <span class="flex1"></span>
+          <span class="muted">Speed</span>
+          <button class="seg" data-speed="1" onclick="startReplay(1)">1×</button>
+          <button class="seg" data-speed="3" onclick="startReplay(3)">3×</button>
+          <button class="seg" data-speed="8" onclick="startReplay(8)">8×</button>
+          <button class="btn small" onclick="stopReplay()">■ Stop</button>
+        </div>
+
+        <!-- Status hero -->
+        <div id="riskBanner" class="panel hero r-none">
+          <div class="hero-main">
+            <div class="eyebrow">Zone 1 · current risk level</div>
+            <div id="riskTitle" class="hero-title">Waiting for data</div>
+            <div id="riskDesc" class="hero-desc">Start the demo replay or the Wokwi simulation to see the live risk.</div>
+          </div>
+          <div class="hero-side">
+            <div class="hero-stat"><span class="eyebrow">Edge rule</span><b id="edgeBig">—</b></div>
+            <div class="hero-stat"><span class="eyebrow">AI model</span><b id="aiBig">off</b></div>
+            <div class="hero-stat"><span class="eyebrow">Recommended action</span><b id="actionBig">—</b></div>
+          </div>
+        </div>
+
+        <!-- Tiles -->
+        <div class="tiles" id="tiles"></div>
+
+        <div class="grid-2-1">
+          <!-- Chart -->
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>Signal trends · last 60 readings</h3><span class="sub">Toggle signals on the left of the chart</span></div>
+              <button class="info-btn" onclick="toggleInfo(this)">?</button>
+            </div>
+            <div class="info-text">Each line shows how one sensor changed over the last minute. Rising density together with rising noise is the classic early warning of a crowd crush. Use the switches to show or hide each signal; the coloured bands on the density axis mark the Safe / Moderate / High / Critical zones.</div>
+            <div class="chart-shell">
+              <div class="layers">
+                <div class="layers-title">Signals</div>
+                <label class="toggle-row"><span><i class="sq" style="background:#2dd4bf"></i>Density</span><span class="switch"><input type="checkbox" checked onchange="toggleSeries(0,this.checked)"><span></span></span></label>
+                <label class="toggle-row"><span><i class="sq" style="background:#eab308"></i>Noise</span><span class="switch"><input type="checkbox" checked onchange="toggleSeries(1,this.checked)"><span></span></span></label>
+                <label class="toggle-row"><span><i class="sq" style="background:#8b5cf6"></i>Vibration</span><span class="switch"><input type="checkbox" onchange="toggleSeries(2,this.checked)"><span></span></span></label>
+                <label class="toggle-row"><span><i class="sq" style="background:#ef4444"></i>Heat index</span><span class="switch"><input type="checkbox" onchange="toggleSeries(3,this.checked)"><span></span></span></label>
+                <div class="layers-title" style="margin-top:14px;">Density zones</div>
+                <div class="zone-row"><i class="dot" style="background:var(--safe)"></i>Safe<span>&lt; 2.0</span></div>
+                <div class="zone-row"><i class="dot" style="background:var(--moderate)"></i>Moderate<span>2.0–3.5</span></div>
+                <div class="zone-row"><i class="dot" style="background:var(--high)"></i>High<span>3.5–5.0</span></div>
+                <div class="zone-row"><i class="dot" style="background:var(--critical)"></i>Critical<span>&gt; 5.0</span></div>
+              </div>
+              <div class="chart-box"><canvas id="trendChart"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Score breakdown -->
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>Why this risk level?</h3><span class="sub">Live edge-rule score breakdown</span></div>
+              <button class="info-btn" onclick="toggleInfo(this)">?</button>
+            </div>
+            <div class="info-text">The ESP32 adds up “danger points” from each sensor. 0–1 points = Safe, 2–3 = Moderate, 4–5 = High, 6+ (or density ≥ 5.2) = Critical. This panel shows exactly which sensors are contributing points right now, so the decision is never a black box.</div>
+            <div class="panel-body" id="breakdown">
+              <div class="muted">Waiting for the first reading…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Event log -->
+        <div class="panel" style="margin-top:18px;">
+          <div class="panel-head">
+            <div><h3>Alert history</h3><span class="sub">Every time the risk level changed</span></div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="btn small" onclick="clearEvents()">Clear</button>
+              <button class="info-btn" onclick="toggleInfo(this)">?</button>
+            </div>
+          </div>
+          <div class="info-text">A control-room operator needs to know not only the current level but how the situation developed. Each line records the time and the change (for example MODERATE → HIGH) together with the density and noise at that moment.</div>
+          <div class="events" id="events"><div class="muted pad">No changes recorded yet.</div></div>
+        </div>
+      </section>
+
+      <!-- ===================== AI RESULTS ===================== -->
+      <section id="view-results" class="view">
+        <div class="page-head">
+          <div>
+            <h1>AI Results</h1>
+            <p>How well six machine-learning models learned to predict stampede risk from your simulated sensor data. Results come from the Step 4 Colab notebook (files in <code>ml/outputs</code>).</p>
+          </div>
+        </div>
+
+        <div class="tiles" id="resultKpis"></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Model comparison</h3><span class="sub">Click a column to sort · click a row to learn about that model</span></div>
+            <button class="info-btn" onclick="toggleInfo(this)">?</button>
+          </div>
+          <div class="info-text">
+            <b>5-Fold CV</b> = average accuracy when the training data is split into 5 parts and each part is used once for checking (a stability test).
+            <b>Test accuracy</b> = % of unseen test readings predicted correctly. <b>Precision</b> = when the model says a level, how often it is right.
+            <b>Recall</b> = of all real cases of a level, how many it caught. <b>F1</b> = balance of precision and recall (main ranking metric).
+            <b>Train / Infer time</b> = how long learning takes and how fast one prediction is.
+          </div>
+          <div class="table-wrap"><table class="grid" id="modelTable"><tr><td class="muted">Loading…</td></tr></table></div>
+          <div id="modelInfo" class="model-info"></div>
+        </div>
+
+        <div class="section-title">Result figures <span class="muted">· click a figure to enlarge · each card explains how to read it</span></div>
+        <div id="figGrid" class="fig-grid"></div>
+      </section>
+
+      <!-- ===================== DATASET ===================== -->
+      <section id="view-data" class="view">
+        <div class="page-head">
+          <div>
+            <h1>Dataset</h1>
+            <p>The readings you recorded from the Wokwi simulation. This is the data the AI models learned from.</p>
+          </div>
+          <button class="btn" onclick="window.location='/api/download-csv'">Download CSV</button>
+        </div>
+        <div class="tiles" id="dataKpis"></div>
+        <div class="grid-1-1">
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>Sensor ranges recorded</h3><span class="sub">Lowest and highest value of each sensor</span></div>
+              <button class="info-btn" onclick="toggleInfo(this)">?</button>
+            </div>
+            <div class="info-text">A good dataset covers the full range of each sensor, from calm to dangerous. If a range is very narrow (for example vibration always near 0) the AI cannot learn much from that sensor — that is why vibration ranked low in feature importance. <b>Note:</b> these are the raw recorded values; unrealistic simulator spikes (temperature above 50 °C and the resulting heat index) are capped before training and in demo replay.</div>
+            <div class="table-wrap"><table class="grid" id="rangeTable"><tr><td class="muted">Loading…</td></tr></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>Class balance</h3><span class="sub">Readings per risk level</span></div>
+              <button class="info-btn" onclick="toggleInfo(this)">?</button>
+            </div>
+            <div class="info-text">Balanced classes matter: if one level had far fewer examples, the AI would rarely predict it. Your dataset has every level represented, with Moderate the largest group.</div>
+            <div class="panel-body"><div style="height:280px;"><canvas id="classChart"></canvas></div></div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:18px;">
+          <div class="panel-head"><div><h3>What each column in the CSV means</h3><span class="sub">crowd_simulation_data.csv</span></div></div>
+          <div class="table-wrap">
+            <table class="grid left">
+              <tr><th>Column</th><th>Meaning</th><th>Source</th></tr>
+              <tr><td><code>received_iso</code></td><td>Date and time the reading reached this app</td><td>Server clock</td></tr>
+              <tr><td><code>timestamp_ms</code></td><td>Milliseconds since the ESP32 started</td><td>ESP32 <code>millis()</code></td></tr>
+              <tr><td><code>aerial_density</code></td><td>People per square metre seen from the drone</td><td>Slider <code>pot_density</code> · GPIO 34</td></tr>
+              <tr><td><code>density_rate</code></td><td>How fast density is changing per second (surge)</td><td>Calculated on ESP32</td></tr>
+              <tr><td><code>entry_dist_cm</code> / <code>exit_dist_cm</code></td><td>Distance measured by the entry / exit ultrasonic gates</td><td>HC-SR04 · GPIO 18/19 and 16/17</td></tr>
+              <tr><td><code>net_inflow</code></td><td>People entered minus people exited</td><td>Gate edge-counting</td></tr>
+              <tr><td><code>pir_motion</code></td><td>1 if movement detected, else 0</td><td>PIR · GPIO 27</td></tr>
+              <tr><td><code>temp_c</code> / <code>humidity_pct</code></td><td>Air temperature and humidity</td><td>DHT22 · GPIO 4</td></tr>
+              <tr><td><code>heat_index_c</code></td><td>“Feels-like” temperature (heat stress)</td><td>Calculated from DHT22</td></tr>
+              <tr><td><code>noise_db</code></td><td>Crowd sound level (screaming = panic)</td><td>Slider <code>pot_noise</code> · GPIO 35</td></tr>
+              <tr><td><code>vib_g</code></td><td>Shaking of barriers (crowd pushing), gravity removed</td><td>MPU6050 · I2C</td></tr>
+              <tr><td><code>local_risk</code></td><td>Risk label from the ESP32 edge rules: 0 Safe · 1 Moderate · 2 High · 3 Critical</td><td>ESP32 rule-set (training label)</td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ARCHITECTURE ===================== -->
+      <section id="view-arch" class="view">
+        <div class="page-head">
+          <div>
+            <h1>Architecture</h1>
+            <p>How the whole system is built and how data moves through it. Choose a diagram, then <b>click any box</b> to read what it does.</p>
+          </div>
+          <label class="explain-toggle" title="Animate the arrows to show data moving">
+            <input type="checkbox" id="animToggle" checked onchange="document.body.classList.toggle('no-anim', !this.checked)" />
+            <span class="pill-switch"></span><span>Animate flow</span>
+          </label>
+        </div>
+
+        <div class="seg-tabs" id="diagTabs">
+          <button class="seg-tab active" data-diag="system" onclick="selectDiagram('system')">① System architecture</button>
+          <button class="seg-tab" data-diag="flow" onclick="selectDiagram('flow')">② Data flowchart</button>
+          <button class="seg-tab" data-diag="decision" onclick="selectDiagram('decision')">③ Risk decision logic</button>
+          <button class="seg-tab" data-diag="pipeline" onclick="selectDiagram('pipeline')">④ ML pipeline</button>
+        </div>
+
+        <div class="arch-stack">
+        <div class="panel">
+            <div class="panel-head">
+              <div><h3 id="diagTitle">System architecture</h3><span class="sub" id="diagSub"></span></div>
+              <div class="zoom-ctrl">
+                <button class="btn small" title="Zoom out" onclick="zoomDiagram(0.8)">−</button>
+                <button class="btn small" title="Fit to width" onclick="fitDiagram()">Fit</button>
+                <button class="btn small" title="Zoom in" onclick="zoomDiagram(1.25)">+</button>
+              </div>
+            </div>
+            <div class="diagram" id="diagram"><div class="muted pad">Loading diagram…</div></div>
+          </div>
+          <div class="panel node-panel">
+            <div class="panel-head"><div><h3>Component details</h3><span class="sub">Click a box in the diagram</span></div></div>
+            <div class="panel-body" id="nodeInfo">
+              <div class="muted">Select any box in the diagram to see what it is, what it does, and how it maps to real hardware.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">The three layers</div>
+        <div class="layers-3">
+          <div class="panel layer-card" style="--lc: var(--safe)">
+            <div class="layer-num">01</div><h3>Sensing &amp; Embedded</h3>
+            <p>The “body” of the system. A virtual ESP32 board reads 9 sensor values every second and raises a local alarm on its own, even without internet.</p>
+            <ul><li>ESP32 DevKit (Wokwi simulator)</li><li>Drone density + panic noise (sliders)</li><li>HC-SR04 entry/exit gates</li><li>PIR, DHT22, MPU6050</li><li>OLED, LEDs, buzzer</li></ul>
+          </div>
+          <div class="panel layer-card" style="--lc: var(--violet)">
+            <div class="layer-num">02</div><h3>Processing &amp; AI</h3>
+            <p>The “brain”. Python cleans the data, engineers a stress index, and trains six models. The best one predicts risk live.</p>
+            <ul><li>Data cleaning + stress index</li><li>6 classifiers compared</li><li>Best: Random Forest (≈ 90%)</li><li>Isolation Forest anomalies</li><li>Live inference in Colab</li></ul>
+          </div>
+          <div class="panel layer-card" style="--lc: var(--accent)">
+            <div class="layer-num">03</div><h3>Cloud &amp; Visualization</h3>
+            <p>The “face”. MQTT carries data over the internet; this web app shows everything live and records the dataset.</p>
+            <ul><li>MQTT · HiveMQ broker</li><li>Node.js server</li><li>This command-center app</li><li>CSV recorder + prediction log</li><li>Latency measurement</li></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== GUIDE ===================== -->
+      <section id="view-guide" class="view">
+        <div class="page-head">
+          <div>
+            <h1>Guide &amp; Help</h1>
+            <p>Everything in this app explained in plain language.</p>
+          </div>
+        </div>
+
+        <div class="guide-nav">
+          <a onclick="scrollToId('g-what')">What is this?</a>
+          <a onclick="scrollToId('g-start')">Getting started</a>
+          <a onclick="scrollToId('g-screens')">Each screen</a>
+          <a onclick="scrollToId('g-blank')">Why values are blank</a>
+          <a onclick="scrollToId('g-sensors')">Sensors</a>
+          <a onclick="scrollToId('g-risk')">Risk levels</a>
+          <a onclick="scrollToId('g-ml')">AI terms</a>
+          <a onclick="scrollToId('g-limits')">Limitations</a>
+        </div>
+
+        <div class="panel guide" id="g-what">
+          <h2>What is this app?</h2>
+          <p><b>CrowdGuard</b> is the command center of an <i>Intelligent Crowd Density and Stampede Prediction System</i>. It is a <b>web application</b>: a small Node.js server runs on your computer and this page runs in your browser at <code>localhost:3000</code>.</p>
+          <p>The system watches a crowd using a simulated drone (crowd density) and low-cost ground IoT sensors (noise, vibration, temperature, gates, motion). Every second it decides whether the crowd is <b class="c0">Safe</b>, <b class="c1">Moderate</b>, <b class="c2">High</b> or <b class="c3">Critical</b> and warns <i>before</i> a stampede can form.</p>
+        </div>
+
+        <div class="panel guide" id="g-start">
+          <h2>Getting started</h2>
+          <ol>
+            <li><b>Quick look:</b> on <i>Live Monitor</i>, click <b>▶ Play demo</b>. Your recorded data is replayed — nothing is saved.</li>
+            <li><b>Real simulation:</b> open your Wokwi ESP32 project and press ▶ Play. The top chip changes to <i>Wokwi live</i> and the demo stops automatically.</li>
+            <li><b>Check the topic:</b> the MQTT topic in the left panel must equal line 35 of <code>sketch.ino</code> (<code>crowd_stampede/amiisha11/zone1/telemetry</code>).</li>
+            <li><b>Live AI (optional):</b> in Google Colab run <code>ml/step5_live_ai_colab.ipynb</code>, upload <code>best_stampede_model.pkl</code>, run all cells. The <i>AI online</i> chip turns on.</li>
+            <li><b>Recording new data:</b> press <b>Start recording</b> in the Details panel. Rows are added to <code>data/crowd_simulation_data.csv</code>.</li>
+          </ol>
+        </div>
+
+        <div class="panel guide" id="g-screens">
+          <h2>Each screen explained</h2>
+          <div class="def-grid">
+            <div><h4>Top bar</h4><p>Four status chips: MQTT connection, data source (Wokwi / demo / none), CSV recording, AI server. <b>Explain</b> shows help text under every panel. The moon/sun switches dark/light mode. The last button hides the right panel to give more space.</p></div>
+            <div><h4>Left panel · sensors</h4><p>Every sensor’s current value. Click one to open its details (what it measures, hardware, danger limits, mini-chart) in the right panel. The MQTT topic box tells the app which channel to listen to.</p></div>
+            <div><h4>Live Monitor</h4><p>Big risk banner with the recommended action, four key gauges, a trend chart, a “Why this risk level?” score breakdown and an alert history.</p></div>
+            <div><h4>AI Results</h4><p>Comparison of six machine-learning models with sortable table, model explanations and the seven result figures from the notebook, each with “how to read it”.</p></div>
+            <div><h4>Dataset</h4><p>Size and quality of your recorded data: number of readings, unique situations, sensor ranges, class balance and a description of every CSV column.</p></div>
+            <div><h4>Architecture</h4><p>Four interactive diagrams — system architecture, data flowchart, risk decision logic and ML pipeline. Click any box for details.</p></div>
+            <div><h4>Right panel · details</h4><p>Live AI prediction and confidence, agreement with the edge rules, round-trip latency, the selected sensor, dataset class balance and recorder controls.</p></div>
+          </div>
+        </div>
+
+        <div class="panel guide" id="g-blank">
+          <h2>Why are some values blank (—)?</h2>
+          <table class="grid left">
+            <tr><th>Blank value</th><th>Reason</th><th>How to fill it</th></tr>
+            <tr><td>Live sensor values, risk banner, chart</td><td>No readings are arriving — Wokwi is stopped and the demo is off.</td><td>Click <b>▶ Play demo</b>, or press ▶ Play in Wokwi.</td></tr>
+            <tr><td>AI prediction, confidence, agreement</td><td>The live AI (Step 5 Colab notebook) is not running.</td><td>Run <code>step5_live_ai_colab.ipynb</code> while Wokwi is running.</td></tr>
+            <tr><td>Round-trip latency</td><td>Needs real Wokwi data <i>and</i> the live AI together (demo data has no real timing).</td><td>Run Wokwi + Step 5 for 2–3 minutes.</td></tr>
+            <tr><td>Live AI agreement on AI Results</td><td>Calculated from the prediction log; empty until Step 5 has run once.</td><td>Same as above — values are saved permanently afterwards.</td></tr>
+          </table>
+        </div>
+
+        <div class="panel guide" id="g-sensors">
+          <h2>Sensors</h2>
+          <div class="table-wrap"><table class="grid left" id="sensorGuide"></table></div>
+        </div>
+
+        <div class="panel guide" id="g-risk">
+          <h2>Risk levels</h2>
+          <div class="risk-grid">
+            <div class="rk" style="--rc:var(--safe)"><b>0 · SAFE</b><span>Density below 2 people/m². People move freely.</span><i>Action: normal monitoring.</i></div>
+            <div class="rk" style="--rc:var(--moderate)"><b>1 · MODERATE</b><span>2–3.5 people/m². Movement slows, inflow exceeds outflow.</span><i>Action: watch entry gates.</i></div>
+            <div class="rk" style="--rc:var(--high)"><b>2 · HIGH</b><span>3.5–5 people/m². Bottlenecks, rising noise and heat.</span><i>Action: divert crowd, PA announcements.</i></div>
+            <div class="rk" style="--rc:var(--critical)"><b>3 · CRITICAL</b><span>Above 5 people/m². Crowd turbulence, shockwaves, panic noise.</span><i>Action: open emergency exits, stop inflow.</i></div>
+          </div>
+          <p class="muted" style="margin-top:12px;">Density thresholds follow published crowd-safety research: above about 5 people/m² individuals can no longer control their own movement.</p>
+        </div>
+
+        <div class="panel guide" id="g-ml">
+          <h2>AI terms explained</h2>
+          <div class="def-grid">
+            <div><h4>Classifier</h4><p>A model that sorts each reading into one of the four risk levels.</p></div>
+            <div><h4>Training / test split</h4><p>75% of readings teach the model, 25% are hidden and used only to check it — like practice questions vs. the real exam.</p></div>
+            <div><h4>Sensor noise augmentation</h4><p>Small random errors (like real sensors have) are added so the model is tested on realistic, imperfect data. Noise is added <i>after</i> splitting to avoid cheating.</p></div>
+            <div><h4>Accuracy</h4><p>% of test readings predicted correctly.</p></div>
+            <div><h4>Precision</h4><p>When the model says “High”, how often it really is High.</p></div>
+            <div><h4>Recall</h4><p>Of all real “High” cases, how many the model caught. Most important for safety.</p></div>
+            <div><h4>F1-score</h4><p>One number balancing precision and recall. Used to rank models.</p></div>
+            <div><h4>5-fold cross-validation</h4><p>Training data split in 5 parts; each part checked once. Shows the score is stable, not luck.</p></div>
+            <div><h4>Confusion matrix</h4><p>Grid of actual vs. predicted levels. Diagonal = correct, everything else = mistakes.</p></div>
+            <div><h4>ROC curve / AUC</h4><p>How well the model separates one level from the rest. AUC 1.0 = perfect, 0.5 = guessing.</p></div>
+            <div><h4>Feature importance</h4><p>Which sensors the Random Forest relied on most for its decisions.</p></div>
+            <div><h4>Isolation Forest</h4><p>An “unsupervised” detector that learns only what normal crowds look like and flags anything unusual — no danger labels needed.</p></div>
+            <div><h4>Inference time</h4><p>Time for one prediction. Under 1 ms means it could run thousands of times per second.</p></div>
+            <div><h4>Round-trip latency</h4><p>Time from a reading reaching the cloud until the AI’s answer comes back. Shows how fast a warning could be issued.</p></div>
+            <div><h4>Edge rule vs. AI agreement</h4><p>% of live readings where the AI and the ESP32’s own rules chose the same level.</p></div>
+          </div>
+        </div>
+
+        <div class="panel guide" id="g-limits">
+          <h2>Honest limitations</h2>
+          <ul>
+            <li>All data is simulated in Wokwi — no real crowd or real drone was used.</li>
+            <li>Training labels come from the ESP32 rule-set, so the AI learns to reproduce those rules under sensor noise.</li>
+            <li>The ultrasonic gate counter was rarely triggered, so <code>net_inflow</code> stayed near 0.</li>
+            <li>The public HiveMQ broker is unencrypted and shared — a real deployment needs a private, secured broker.</li>
+            <li>Future work: real YOLOv8 drone video, real microphones and accelerometers, and field testing at an event.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================== RIGHT: DETAILS ===================== -->
+  <aside class="details" id="details">
+    <div class="det-head">
+      <div><h3>Details</h3><span class="sub">Live AI and selected sensor</span></div>
+      <button class="icon-btn small" title="Hide panel" onclick="toggleDetails()">›</button>
+    </div>
+
+    <div class="det-sect">
+      <div class="det-title">Live AI prediction <button class="info-btn" onclick="toggleInfo(this)">?</button></div>
+      <div class="info-text">The trained Random Forest runs in Google Colab, receives every reading through MQTT and sends its prediction back. The ESP32 then uses the higher of its own rule result and the AI result, so the AI can only make the system more cautious.</div>
+      <div id="aiEmpty" class="mini-empty">
+        <b>AI is offline</b>
+        <span>To turn it on: start Wokwi, then run <code>step5_live_ai_colab.ipynb</code> in Colab (all 4 cells).</span>
+      </div>
+      <div id="aiLive" style="display:none;">
+        <div class="ai-big" id="mlLabel">—</div>
+        <div class="tag" id="mlModel">—</div>
+        <div class="conf"><div class="conf-bar"><div id="confBar"></div></div><span id="mlConf">—</span></div>
+      </div>
+      <div class="kv"><span>Edge rule says</span><b id="edgeLabel">—</b></div>
+      <div class="kv"><span>AI vs edge agreement</span><b id="mlAgree">—</b></div>
+      <div class="kv"><span>Round-trip latency</span><b><span id="mlLatency">—</span></b></div>
+      <div class="kv"><span>Average latency</span><b id="mlAvgLatency">—</b></div>
+    </div>
+
+    <div class="det-sect">
+      <div class="det-title">Selected sensor</div>
+      <div id="sensorDetail"></div>
+      <div class="spark"><canvas id="sparkChart"></canvas></div>
+    </div>
+
+    <div class="det-sect">
+      <div class="det-title">Dataset class balance <button class="info-btn" onclick="toggleInfo(this)">?</button></div>
+      <div class="info-text">How many recorded readings belong to each risk level. The AI needs examples of every level to learn them.</div>
+      <div id="balance"></div>
+    </div>
+
+    <div class="det-sect" style="border-bottom:none;">
+      <div class="det-title">Data recorder <button class="info-btn" onclick="toggleInfo(this)">?</button></div>
+      <div class="info-text">When recording is on, every live Wokwi reading is appended to the CSV dataset. Demo replay is never recorded. Reset erases the CSV — download a copy first.</div>
+      <button id="recBtn" class="btn wide" onclick="toggleRecording()">● Start recording</button>
+      <div class="btn-row">
+        <button class="btn" onclick="window.location='/api/download-csv'">Download</button>
+        <button class="btn danger" onclick="resetCsv()">Reset</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="lightbox" onclick="this.style.display='none'"><img id="lightboxImg" alt="" /></div>
+<div id="toast" class="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
