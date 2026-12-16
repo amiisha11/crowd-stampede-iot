@@ -390,7 +390,7 @@ def render_monitor_panel(dens, rate, n_db, v_g, t_c, h_pct, h_idx, source_tag, e
         st.subheader(f"Why This Level? (Edge Score: {edge_pts} pts → {RISK_NAMES[edge_pred]})")
         st.dataframe(bd_df, use_container_width=True, hide_index=True)
         st.info(
-            f"**Defense-in-Depth Rule:** ESP32 Edge Rule says **{RISK_NAMES[edge_pred]}**, "
+            f"**Combined Safety Decision:** ESP32 Edge Rule says **{RISK_NAMES[edge_pred]}**, "
             f"Random Forest AI says **{RISK_NAMES[ml_pred]}** ({ml_conf:.1f}%). "
             f"Final alert uses the stricter level: **{RISK_NAMES[final_risk]}**."
         )
@@ -627,25 +627,39 @@ with tab_arch:
 
 # ============================ TAB 5: GUIDE & HELP ============================
 with tab_guide:
-    st.subheader("How to Connect Real Physical ESP32 Hardware")
-    st.markdown(
-        "1. Flash `wokwi/sketch.ino` onto a physical **ESP32 DevKit v1** using Arduino IDE.\n"
-        "2. Change `WIFI_SSID` and `WIFI_PASSWORD` (lines 28–29) to your real Wi-Fi network.\n"
-        "3. Wire your sensors to the same GPIOs (remember a `1kΩ / 2kΩ` voltage divider on 5V HC-SR04 `ECHO` pins).\n"
-        "4. In the left sidebar of this website, switch **Data Source → Live Hardware / Wokwi (MQTT)**.\n"
-        "5. Live sensor data appears every 2 seconds, and with **Send AI prediction back to ESP32** checked, "
-        "this website sends Random Forest predictions back to your physical ESP32 OLED (`[ML]`)!"
-    )
-    st.subheader("Risk Thresholds")
-    st.markdown(
-        "- **0 · SAFE (`< 2.0 p/m²`):** Free movement, balanced entry/exit.\n"
-        "- **1 · MODERATE (`2.0 – 3.5 p/m²`):** Slower flow, congestion forming.\n"
-        "- **2 · HIGH (`3.5 – 5.0 p/m²`):** Bottlenecks, rising noise, heat, and barrier contact.\n"
-        "- **3 · CRITICAL (`> 5.0 p/m²`):** Crowd turbulence and shockwaves — immediate evacuation control."
-    )
-    st.subheader("Current Limitations")
-    st.markdown(
-        "- Training data comes from the Wokwi simulator rather than a live physical crowd or flying drone.\n"
-        "- Supervised labels originate from the ESP32 edge rule-set, so models learn to recover those rules under hardware sensor noise.\n"
-        "- For real production deployment, replace the public HiveMQ broker with a private TLS-encrypted MQTT broker."
-    )
+    with st.container(border=True):
+        st.subheader("What This System Does")
+        st.write(
+            "CrowdGuard combines aerial crowd density (from a drone vision feed) with ground IoT sensors "
+            "(panic acoustics, barrier vibration, heat stress, gate counters, and motion) on an ESP32. "
+            "Every second, it checks both on-device rules and a trained Random Forest model to warn security "
+            "teams before dangerous crowd surges occur."
+        )
+
+    with st.container(border=True):
+        st.subheader("How to Connect Real Physical ESP32 Hardware")
+        st.markdown(
+            "1. Flash `wokwi/sketch.ino` onto a physical **ESP32 DevKit v1** using Arduino IDE.\n"
+            "2. Change `WIFI_SSID` and `WIFI_PASSWORD` (lines 28–29) to your real Wi-Fi network.\n"
+            "3. Wire your sensors to the same GPIOs (use a `1kΩ / 2kΩ` voltage divider on 5V HC-SR04 `ECHO` pins).\n"
+            "4. In the left sidebar of this website, switch **Data Source → Live Hardware / Wokwi (MQTT)**.\n"
+            "5. Live sensor data appears every 2 seconds, and with **Send AI prediction back to ESP32** checked, "
+            "this website sends Random Forest predictions back to your physical ESP32 OLED (`[ML]`)."
+        )
+
+    with st.container(border=True):
+        st.subheader("Risk Thresholds")
+        st.markdown(
+            "- **0 · SAFE (`< 2.0 p/m²`):** Free movement, balanced entry/exit.\n"
+            "- **1 · MODERATE (`2.0 – 3.5 p/m²`):** Slower flow, congestion forming.\n"
+            "- **2 · HIGH (`3.5 – 5.0 p/m²`):** Bottlenecks, rising noise, heat, and barrier contact.\n"
+            "- **3 · CRITICAL (`> 5.0 p/m²`):** Crowd turbulence and shockwaves — immediate evacuation control."
+        )
+
+    with st.container(border=True):
+        st.subheader("Current Limitations")
+        st.markdown(
+            "- Training data comes from the Wokwi simulator rather than a live physical crowd or flying drone.\n"
+            "- Supervised labels originate from the ESP32 edge rule-set, so models learn to recover those rules under sensor noise.\n"
+            "- For real deployment, replace the public HiveMQ broker with a private TLS-encrypted MQTT broker."
+        )
