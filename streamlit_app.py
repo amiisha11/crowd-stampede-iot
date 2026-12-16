@@ -61,21 +61,7 @@ FEATURES = [
     "stress_index",
 ]
 
-st.markdown(
-    """
-    <style>
-      .risk-card {
-        padding: 18px 22px; border-radius: 12px;
-        border: 1px solid #24262b; background: #111214;
-        margin-bottom: 16px;
-      }
-      .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
-      .risk-sub { color: #a0a5ae; font-size: 0.95rem; }
-      .eyebrow { color: #6d727b; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+# Theme CSS is injected after reading the sidebar Light Mode toggle below.
 
 
 # ============================ DATA & MODEL HELPERS ============================
@@ -271,6 +257,7 @@ model, model_status = load_or_train_model(df)
 with st.sidebar:
     st.markdown("## 🛡️ CrowdGuard")
     st.caption("Zone 1 · Main Gate · ESP32 + Drone + ML")
+    light_mode = st.toggle("☀️ Light Mode", value=False)
     st.divider()
 
     mode = st.radio(
@@ -319,7 +306,56 @@ with st.sidebar:
 
     st.divider()
     st.caption("Active Model: Random Forest")
-    st.caption("Switch Dark / Light theme from ⋮ → Settings.")
+
+# Apply Dark / Light Theme CSS + Plotly template
+PLOTLY_TEMPLATE = "plotly_white" if light_mode else "plotly_dark"
+if light_mode:
+    st.markdown(
+        """
+        <style>
+          .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+            background-color: #f4f6f9 !important; color: #16181c !important;
+          }
+          [data-testid="stSidebar"], [data-testid="stSidebar"] > div {
+            background-color: #ffffff !important; color: #16181c !important;
+            border-right: 1px solid #e2e5ea;
+          }
+          .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp li, .stApp label,
+          [data-testid="stMetricValue"], [data-testid="stMetricLabel"],
+          [data-testid="stSidebar"] p, [data-testid="stSidebar"] label, [data-testid="stSidebar"] span {
+            color: #16181c !important;
+          }
+          [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #ffffff !important; border-color: #d8dce3 !important;
+          }
+          .risk-card {
+            padding: 18px 22px; border-radius: 12px;
+            border: 1px solid #d8dce3; background: #ffffff;
+            margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+          }
+          .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
+          .risk-sub { color: #555c67 !important; font-size: 0.95rem; }
+          .eyebrow { color: #6d727b !important; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        """
+        <style>
+          .risk-card {
+            padding: 18px 22px; border-radius: 12px;
+            border: 1px solid #24262b; background: #111214;
+            margin-bottom: 16px;
+          }
+          .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
+          .risk-sub { color: #a0a5ae; font-size: 0.95rem; }
+          .eyebrow { color: #6d727b; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 # ============================ HEADER & TABS ============================
 st.title("Intelligent Crowd Density & Stampede Prediction")
@@ -383,7 +419,7 @@ def render_monitor_panel(dens, rate, n_db, v_g, t_c, h_pct, h_idx, source_tag, e
             range_y=[0, 105],
             text="Probability (%)",
         )
-        fig_prob.update_layout(showlegend=False, height=300, margin=dict(l=10, r=10, t=20, b=10))
+        fig_prob.update_layout(template=PLOTLY_TEMPLATE, showlegend=False, height=300, margin=dict(l=10, r=10, t=20, b=10))
         st.plotly_chart(fig_prob, use_container_width=True)
 
     with col_right:
@@ -401,6 +437,7 @@ def render_monitor_panel(dens, rate, n_db, v_g, t_c, h_pct, h_idx, source_tag, e
         fig_ts.add_trace(go.Scatter(x=history_df["time"], y=history_df["aerial_density"], name="Density (p/m²)", line=dict(color="#2dd4bf", width=2.2)))
         fig_ts.add_trace(go.Scatter(x=history_df["time"], y=history_df["noise_db"], name="Noise (dB)", yaxis="y2", line=dict(color="#eab308", width=1.6)))
         fig_ts.update_layout(
+            template=PLOTLY_TEMPLATE,
             height=300,
             margin=dict(l=10, r=10, t=20, b=10),
             yaxis=dict(title="Density (p/m²)", range=[0, 7.5]),
@@ -414,6 +451,7 @@ def render_monitor_panel(dens, rate, n_db, v_g, t_c, h_pct, h_idx, source_tag, e
         fig_ts.add_trace(go.Scatter(y=df["aerial_density"], name="Density (p/m²)", line=dict(color="#2dd4bf", width=2)))
         fig_ts.add_trace(go.Scatter(y=df["noise_db"], name="Noise (dB)", yaxis="y2", line=dict(color="#eab308", width=1.6)))
         fig_ts.update_layout(
+            template=PLOTLY_TEMPLATE,
             height=300,
             margin=dict(l=10, r=10, t=20, b=10),
             xaxis_title="Recorded Sample Index",
@@ -537,7 +575,7 @@ with tab_data:
             color_discrete_map={RISK_NAMES[i]: RISK_COLORS[i] for i in range(4)},
             text="Rows",
         )
-        fig_bal.update_layout(showlegend=False, height=300, margin=dict(l=10, r=10, t=20, b=10))
+        fig_bal.update_layout(template=PLOTLY_TEMPLATE, showlegend=False, height=300, margin=dict(l=10, r=10, t=20, b=10))
         st.plotly_chart(fig_bal, use_container_width=True)
 
     with col_b:
