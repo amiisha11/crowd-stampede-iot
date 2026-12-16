@@ -33,8 +33,10 @@ npm start
 
 Then open `http://localhost:3000` in your browser and click **▶ Play demo** (or run the Wokwi ESP32 simulation in `wokwi/` for live MQTT telemetry).
 
-## Deploy Live for Free (Render + GitHub)
+## Deploy Live for Free (Streamlit Community Cloud)
 
 1. Push this repository to GitHub.
-2. Go to [render.com](https://render.com) → **New + → Blueprint** (or **Web Service**) → connect this GitHub repo.
-3. Render automatically reads `render.yaml` and deploys your live Command Center URL!
+2. Go to [share.streamlit.io](https://share.streamlit.io) → **Create app** → choose this GitHub repo (`main` branch, main file `streamlit_app.py`).
+3. Click **Deploy** — Streamlit builds from `requirements.txt` and gives you a permanent public URL!
+
+*(Optional: `render.yaml` is also included if you want to host the Node.js MQTT dashboard on [render.com](https://render.com).)*
