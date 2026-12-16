@@ -2,18 +2,24 @@
 CrowdGuard — Intelligent Crowd Density & Stampede Prediction Command Center
 Streamlit Cloud deployment entry point (streamlit_app.py)
 
-Features:
-- Live Interactive Stampede Predictor (runs your real trained Random Forest + Edge Rules side-by-side)
-- Recorded Wokwi Telemetry Explorer (541 rows, interactive Plotly charts)
-- AI Model Comparison & 7 IEEE Result Figures
-- System Architecture & Flowcharts
-- Complete Beginner-Friendly Guide
+Supports BOTH:
+1. Interactive Simulator (Demo) — sliders & presets running your trained Random Forest AI live.
+2. Live Hardware / Wokwi (MQTT) — connects directly to real ESP32 hardware or Wokwi over MQTT,
+   runs your Random Forest AI on live sensor streams, and optionally sends ML alerts back to ESP32!
 """
 
+from collections import deque
+from datetime import datetime
 from pathlib import Path
+import json
+import random
+import threading
+import time
+
 import joblib
 import numpy as np
 import pandas as pd
+import paho.mqtt.client as mqtt
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
@@ -32,6 +38,9 @@ CSV_PATH = BASE_DIR / "data" / "crowd_simulation_data.csv"
 OUTPUTS_DIR = BASE_DIR / "ml" / "outputs"
 MODEL_PATH = OUTPUTS_DIR / "best_stampede_model.pkl"
 RESULTS_CSV = OUTPUTS_DIR / "model_comparison_results.csv"
+
+DEFAULT_MQTT_BROKER = "broker.hivemq.com"
+DEFAULT_MQTT_TOPIC = "crowd_stampede/amiisha11/zone1/telemetry"
 
 RISK_NAMES = {0: "SAFE", 1: "MODERATE", 2: "HIGH", 3: "CRITICAL"}
 RISK_COLORS = {0: "#22c55e", 1: "#eab308", 2: "#f97316", 3: "#ef4444"}
@@ -52,7 +61,6 @@ FEATURES = [
     "stress_index",
 ]
 
-# Subtle Gridline dark styling touches
 st.markdown(
     """
     <style>
@@ -123,7 +131,6 @@ def load_dataset() -> pd.DataFrame:
 
 @st.cache_resource
 def load_or_train_model(df: pd.DataFrame):
-    # Try loading the saved Colab model first; if scikit-learn version differs, retrain cleanly in <0.5s
     if MODEL_PATH.exists():
         try:
             mdl = joblib.load(MODEL_PATH)
@@ -161,6 +168,102 @@ def load_or_train_model(df: pd.DataFrame):
     return rf, "Random Forest trained live from your 541-row Wokwi dataset"
 
 
+# ============================ LIVE MQTT HARDWARE LISTENER ============================
+class MqttHardwareBridge:
+    """Thread-safe background MQTT listener for real ESP32 hardware & Wokwi."""
+
+    def __init__(self, broker: str, topic: str):
+        self.broker = broker
+        self.topic = topic
+        self.alert_topic = topic.replace("/telemetry", "/ml_alert") if topic.endswith("/telemetry") else topic + "/ml_alert"
+        self.lock = threading.Lock()
+        self.connected = False
+        self.error = None
+        self.latest = None
+        self.last_rx_ts = 0.0
+        self.history = deque(maxlen=60)
+        self.msg_count = 0
+        self.client = None
+        self._start()
+
+    def _start(self):
+        def on_connect(client, userdata, flags, reason_code, properties):
+            with self.lock:
+                self.connected = (reason_code == 0)
+                self.error = None if self.connected else f"Broker code: {reason_code}"
+            if self.connected:
+                client.subscribe(self.topic)
+
+        def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
+            with self.lock:
+                self.connected = False
+
+        def on_message(client, userdata, msg):
+            try:
+                payload = json.loads(msg.payload.decode("utf-8"))
+                raw_t = float(payload.get("temp_c", 28.0))
+                hum = float(payload.get("humidity_pct", 55.0))
+                temp_c = float(np.clip(raw_t, 15.0, 45.0))
+                raw_h = float(payload.get("heat_index_c", temp_c))
+                heat = compute_heat_index(temp_c, hum) if (raw_h > 60.0 or raw_t != temp_c) else raw_h
+                rec = {
+                    "time": datetime.now().strftime("%H:%M:%S"),
+                    "aerial_density": float(payload.get("aerial_density", 0.0)),
+                    "density_rate": float(payload.get("density_rate", 0.0)),
+                    "noise_db": float(payload.get("noise_db", 40.0)),
+                    "vib_g": float(payload.get("vib_g", 0.0)),
+                    "temp_c": temp_c,
+                    "humidity_pct": hum,
+                    "heat_index_c": heat,
+                    "net_inflow": int(payload.get("net_inflow", 0)),
+                    "pir_motion": int(payload.get("pir_motion", 0)),
+                    "local_risk": int(payload.get("local_risk", 0)),
+                }
+                with self.lock:
+                    self.latest = rec
+                    self.last_rx_ts = time.time()
+                    self.msg_count += 1
+                    self.history.append(rec)
+            except Exception:
+                pass
+
+        cid = f"crowdguard-st-{random.randint(100000, 999999)}"
+        try:
+            c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=cid)
+            c.on_connect = on_connect
+            c.on_disconnect = on_disconnect
+            c.on_message = on_message
+            c.connect_async(self.broker, 1883, keepalive=60)
+            c.loop_start()
+            self.client = c
+        except Exception as e:
+            with self.lock:
+                self.error = str(e)
+
+    def publish_ml_alert(self, risk_level: int):
+        if self.client and self.connected:
+            try:
+                self.client.publish(self.alert_topic, str(int(risk_level)))
+            except Exception:
+                pass
+
+    def snapshot(self):
+        with self.lock:
+            return {
+                "connected": self.connected,
+                "error": self.error,
+                "latest": dict(self.latest) if self.latest else None,
+                "age_s": (time.time() - self.last_rx_ts) if self.last_rx_ts else None,
+                "history": list(self.history),
+                "msg_count": self.msg_count,
+            }
+
+
+@st.cache_resource
+def get_mqtt_bridge(broker: str, topic: str) -> MqttHardwareBridge:
+    return MqttHardwareBridge(broker, topic)
+
+
 df = load_dataset()
 model, model_status = load_or_train_model(df)
 
@@ -170,30 +273,49 @@ with st.sidebar:
     st.caption("Zone 1 · Main Gate · ESP32 + Drone + ML")
     st.divider()
 
-    st.markdown("### Interactive Sensor Simulator")
-    st.caption("Drag sliders to test your trained Random Forest AI live:")
-
-    preset = st.selectbox(
-        "Quick Scenario Preset",
-        ["Custom", "Safe Crowd", "Moderate Congestion", "High Risk Bottleneck", "Critical Stampede Surge"],
+    mode = st.radio(
+        "Data Source",
+        ["Interactive Simulator (Demo)", "Live Hardware / Wokwi (MQTT)"],
+        help="Use Demo sliders anytime, or switch to Live MQTT to connect a real ESP32 or Wokwi simulation.",
     )
-    presets = {
-        "Safe Crowd": (1.2, 0.02, 54.0, 0.03, 27.0, 50.0),
-        "Moderate Congestion": (2.7, 0.10, 68.0, 0.12, 31.0, 60.0),
-        "High Risk Bottleneck": (4.3, 0.25, 84.0, 0.38, 36.0, 72.0),
-        "Critical Stampede Surge": (6.2, 0.55, 102.0, 0.85, 39.0, 80.0),
-    }
-    p_d, p_r, p_n, p_v, p_t, p_h = presets.get(preset, (2.4, 0.05, 62.0, 0.08, 30.0, 58.0))
 
-    density = st.slider("Drone Crowd Density (p/m²)", 0.0, 7.0, float(p_d), 0.1)
-    surge = st.slider("Density Surge Rate (p/m²/s)", -0.5, 1.0, float(p_r), 0.05)
-    noise = st.slider("Acoustic Panic Noise (dB)", 40.0, 110.0, float(p_n), 1.0)
-    vib = st.slider("Barrier Vibration (g)", 0.0, 1.5, float(p_v), 0.05)
-    temp = st.slider("Temperature (°C)", 18.0, 45.0, float(p_t), 0.5)
-    hum = st.slider("Humidity (%)", 20.0, 95.0, float(p_h), 1.0)
+    st.divider()
 
-    heat = compute_heat_index(temp, hum)
-    stress = compute_stress_index(density, noise, vib, heat)
+    if mode == "Interactive Simulator (Demo)":
+        st.markdown("### Sensor Sliders")
+        preset = st.selectbox(
+            "Quick Scenario Preset",
+            ["Custom", "Safe Crowd", "Moderate Congestion", "High Risk Bottleneck", "Critical Stampede Surge"],
+        )
+        presets = {
+            "Safe Crowd": (1.2, 0.02, 54.0, 0.03, 27.0, 50.0),
+            "Moderate Congestion": (2.7, 0.10, 68.0, 0.12, 31.0, 60.0),
+            "High Risk Bottleneck": (4.3, 0.25, 84.0, 0.38, 36.0, 72.0),
+            "Critical Stampede Surge": (6.2, 0.55, 102.0, 0.85, 39.0, 80.0),
+        }
+        p_d, p_r, p_n, p_v, p_t, p_h = presets.get(preset, (2.4, 0.05, 62.0, 0.08, 30.0, 58.0))
+
+        density = st.slider("Drone Crowd Density (p/m²)", 0.0, 7.0, float(p_d), 0.1)
+        surge = st.slider("Density Surge Rate (p/m²/s)", -0.5, 1.0, float(p_r), 0.05)
+        noise = st.slider("Acoustic Panic Noise (dB)", 40.0, 110.0, float(p_n), 1.0)
+        vib = st.slider("Barrier Vibration (g)", 0.0, 1.5, float(p_v), 0.05)
+        temp = st.slider("Temperature (°C)", 18.0, 45.0, float(p_t), 0.5)
+        hum = st.slider("Humidity (%)", 20.0, 95.0, float(p_h), 1.0)
+        mqtt_topic = DEFAULT_MQTT_TOPIC
+        send_back_ml = False
+    else:
+        st.markdown("### Live Hardware (MQTT)")
+        mqtt_broker = st.text_input("MQTT Broker", value=DEFAULT_MQTT_BROKER)
+        mqtt_topic = st.text_input("Telemetry Topic", value=DEFAULT_MQTT_TOPIC)
+        send_back_ml = st.checkbox(
+            "Send AI prediction back to ESP32",
+            value=True,
+            help="Publishes Random Forest prediction (0–3) to ml_alert so the ESP32 OLED displays [ML].",
+        )
+        st.caption(
+            "Works with **Wokwi** or a **physical ESP32** flashed with `wokwi/sketch.ino` "
+            "(just update Wi-Fi SSID/password on a real ESP32)."
+        )
 
     st.divider()
     st.caption(f"Model: {model_status}")
@@ -201,30 +323,28 @@ with st.sidebar:
 
 # ============================ HEADER & TABS ============================
 st.title("Intelligent Crowd Density & Stampede Prediction")
-st.caption("Autonomous Drones (Simulated) · ESP32 IoT (Wokwi) · MQTT · Machine Learning Command Center")
+st.caption("Autonomous Drones · ESP32 IoT · MQTT · Machine Learning Command Center")
 
 tab_live, tab_results, tab_data, tab_arch, tab_guide = st.tabs(
     ["📡 Live AI Monitor", "🤖 AI Results", "📊 Dataset Explorer", "🧭 Architecture", "❓ Guide & Help"]
 )
 
-# ============================ TAB 1: LIVE AI MONITOR ============================
-with tab_live:
-    X_live = pd.DataFrame(
-        [[density, surge, noise, vib, temp, hum, heat, stress]],
-        columns=FEATURES,
-    )
+
+def render_monitor_panel(dens, rate, n_db, v_g, t_c, h_pct, h_idx, source_tag, extra_inflow=None, extra_pir=None, history_df=None):
+    stress = compute_stress_index(dens, n_db, v_g, h_idx)
+    X_live = pd.DataFrame([[dens, rate, n_db, v_g, t_c, h_pct, h_idx, stress]], columns=FEATURES)
     ml_pred = int(model.predict(X_live)[0])
     ml_probs = model.predict_proba(X_live)[0]
     ml_conf = float(ml_probs[ml_pred]) * 100.0
 
-    edge_pred, edge_pts, bd_df = evaluate_edge_rules(density, surge, noise, vib, heat)
-    final_risk = max(edge_pred, ml_pred)  # Defense-in-depth safety rule
+    edge_pred, edge_pts, bd_df = evaluate_edge_rules(dens, rate, n_db, v_g, h_idx)
+    final_risk = max(edge_pred, ml_pred)
     color = RISK_COLORS[final_risk]
 
     st.markdown(
         f"""
         <div class="risk-card" style="border-left: 5px solid {color};">
-          <div class="eyebrow">Zone 1 · Combined Safety Status (max of Edge Rule & Random Forest AI)</div>
+          <div class="eyebrow">Zone 1 · {source_tag} · Combined Safety Status</div>
           <div class="risk-title" style="color: {color};">{RISK_NAMES[final_risk]}</div>
           <div class="risk-sub">{RISK_ACTIONS[final_risk]}</div>
         </div>
@@ -233,11 +353,17 @@ with tab_live:
     )
 
     c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Crowd Density", f"{density:.2f} p/m²")
-    c2.metric("Panic Noise", f"{noise:.1f} dB")
-    c3.metric("Barrier Vibration", f"{vib:.2f} g")
-    c4.metric("Heat Index", f"{heat:.1f} °C")
+    c1.metric("Crowd Density", f"{dens:.2f} p/m²")
+    c2.metric("Panic Noise", f"{n_db:.1f} dB")
+    c3.metric("Barrier Vibration", f"{v_g:.2f} g")
+    c4.metric("Heat Index", f"{h_idx:.1f} °C")
     c5.metric("AI Prediction", RISK_NAMES[ml_pred], f"{ml_conf:.1f}% confidence")
+
+    if extra_inflow is not None:
+        g1, g2, g3 = st.columns(3)
+        g1.metric("Net Gate Inflow", f"{extra_inflow} people")
+        g2.metric("PIR Motion", "ACTIVE" if extra_pir else "Idle")
+        g3.metric("Density Surge Rate", f"{rate:.3f} p/m²/s")
 
     col_left, col_right = st.columns([1.2, 1])
     with col_left:
@@ -269,21 +395,90 @@ with tab_live:
             f"Final alert uses the stricter level: **{RISK_NAMES[final_risk]}**."
         )
 
-    st.subheader("Recorded Wokwi Telemetry Timeline (All 541 Readings)")
-    fig_ts = go.Figure()
-    fig_ts.add_trace(go.Scatter(y=df["aerial_density"], name="Density (p/m²)", line=dict(color="#2dd4bf", width=2)))
-    fig_ts.add_trace(
-        go.Scatter(y=df["noise_db"], name="Noise (dB)", yaxis="y2", line=dict(color="#eab308", width=1.6))
-    )
-    fig_ts.update_layout(
-        height=320,
-        margin=dict(l=10, r=10, t=20, b=10),
-        xaxis_title="Recorded Sample Index",
-        yaxis=dict(title="Density (p/m²)", range=[0, 7.5]),
-        yaxis2=dict(title="Noise (dB)", overlaying="y", side="right", range=[35, 115]),
-        legend=dict(orientation="h", y=1.12),
-    )
-    st.plotly_chart(fig_ts, use_container_width=True)
+    if history_df is not None and len(history_df) > 1:
+        st.subheader("Live Incoming Hardware Telemetry (Last 60 Readings)")
+        fig_ts = go.Figure()
+        fig_ts.add_trace(go.Scatter(x=history_df["time"], y=history_df["aerial_density"], name="Density (p/m²)", line=dict(color="#2dd4bf", width=2.2)))
+        fig_ts.add_trace(go.Scatter(x=history_df["time"], y=history_df["noise_db"], name="Noise (dB)", yaxis="y2", line=dict(color="#eab308", width=1.6)))
+        fig_ts.update_layout(
+            height=300,
+            margin=dict(l=10, r=10, t=20, b=10),
+            yaxis=dict(title="Density (p/m²)", range=[0, 7.5]),
+            yaxis2=dict(title="Noise (dB)", overlaying="y", side="right", range=[35, 115]),
+            legend=dict(orientation="h", y=1.12),
+        )
+        st.plotly_chart(fig_ts, use_container_width=True)
+    else:
+        st.subheader("Recorded Wokwi Telemetry Timeline (All 541 Readings)")
+        fig_ts = go.Figure()
+        fig_ts.add_trace(go.Scatter(y=df["aerial_density"], name="Density (p/m²)", line=dict(color="#2dd4bf", width=2)))
+        fig_ts.add_trace(go.Scatter(y=df["noise_db"], name="Noise (dB)", yaxis="y2", line=dict(color="#eab308", width=1.6)))
+        fig_ts.update_layout(
+            height=300,
+            margin=dict(l=10, r=10, t=20, b=10),
+            xaxis_title="Recorded Sample Index",
+            yaxis=dict(title="Density (p/m²)", range=[0, 7.5]),
+            yaxis2=dict(title="Noise (dB)", overlaying="y", side="right", range=[35, 115]),
+            legend=dict(orientation="h", y=1.12),
+        )
+        st.plotly_chart(fig_ts, use_container_width=True)
+
+    return ml_pred
+
+
+# ============================ TAB 1: LIVE AI MONITOR ============================
+with tab_live:
+    if mode == "Interactive Simulator (Demo)":
+        heat = compute_heat_index(temp, hum)
+        render_monitor_panel(density, surge, noise, vib, temp, hum, heat, "Interactive Demo Mode")
+    else:
+        bridge = get_mqtt_bridge(mqtt_broker.strip(), mqtt_topic.strip())
+
+        @st.fragment(run_every=2)
+        def live_mqtt_view():
+            snap = bridge.snapshot()
+            status_col1, status_col2 = st.columns([3, 1])
+            with status_col1:
+                if snap["connected"]:
+                    st.success(f"🟢 Connected to `{mqtt_broker}` · Listening on `{mqtt_topic}` · Received `{snap['msg_count']}` packets")
+                elif snap["error"]:
+                    st.error(f"🔴 MQTT Error: {snap['error']}")
+                else:
+                    st.warning(f"🟡 Connecting to `{mqtt_broker}`...")
+            with status_col2:
+                if st.button("🔄 Refresh Now", use_container_width=True):
+                    st.rerun()
+
+            if snap["latest"] is None:
+                st.info(
+                    "**Waiting for your ESP32 hardware or Wokwi simulation to publish data...**\n\n"
+                    "1. Open your Wokwi project (or power on your physical ESP32 running `wokwi/sketch.ino`).\n"
+                    "2. Ensure `TOPIC_TELEMETRY` matches the topic in the sidebar.\n"
+                    "3. Live readings, AI predictions, and charts will appear here automatically every 2 seconds!"
+                )
+                return
+
+            r = snap["latest"]
+            age = snap["age_s"]
+            tag = f"Live ESP32 Hardware ({r['time']})" if (age is not None and age < 15) else f"Last Hardware Reading ({r['time']} · {int(age)}s ago)"
+            hist_df = pd.DataFrame(snap["history"]) if snap["history"] else None
+            pred = render_monitor_panel(
+                r["aerial_density"],
+                r["density_rate"],
+                r["noise_db"],
+                r["vib_g"],
+                r["temp_c"],
+                r["humidity_pct"],
+                r["heat_index_c"],
+                tag,
+                extra_inflow=r["net_inflow"],
+                extra_pir=r["pir_motion"],
+                history_df=hist_df,
+            )
+            if send_back_ml and age is not None and age < 10:
+                bridge.publish_ml_alert(pred)
+
+        live_mqtt_view()
 
 # ============================ TAB 2: AI RESULTS ============================
 with tab_results:
@@ -333,9 +528,7 @@ with tab_data:
     with col_a:
         st.subheader("Class Balance")
         counts = df["local_risk"].value_counts().sort_index()
-        bal_df = pd.DataFrame(
-            {"Risk Level": [RISK_NAMES[i] for i in counts.index], "Rows": counts.values}
-        )
+        bal_df = pd.DataFrame({"Risk Level": [RISK_NAMES[i] for i in counts.index], "Rows": counts.values})
         fig_bal = px.bar(
             bal_df,
             x="Risk Level",
@@ -382,9 +575,9 @@ with tab_arch:
     st.subheader("Three-Layer System Architecture")
     l1, l2, l3 = st.columns(3)
     with l1:
-        st.success("**01 · Sensing & Embedded (Wokwi ESP32)**")
+        st.success("**01 · Sensing & Embedded (ESP32)**")
         st.markdown(
-            "- ESP32 DevKit v1 (Arduino C++)\n"
+            "- ESP32 DevKit v1 (Wokwi or real hardware)\n"
             "- Drone density feed (`GPIO 34`)\n"
             "- Panic noise sensor (`GPIO 35`)\n"
             "- 2× HC-SR04 gate counters\n"
@@ -392,26 +585,26 @@ with tab_arch:
             "- Local OLED, LEDs & Buzzer failsafe"
         )
     with l2:
-        st.info("**02 · Processing & AI (Python / Colab)**")
+        st.info("**02 · Processing & AI (Python)**")
         st.markdown(
             "- Outlier cleaning + Stress Index\n"
             "- Leak-free 75/25 split + sensor noise\n"
             "- 6 classifiers compared (5-fold CV)\n"
             "- Best: Random Forest (**89.64% F1**)\n"
             "- Isolation Forest anomaly detector\n"
-            "- Closed-loop live MQTT inference"
+            "- Live closed-loop MQTT inference"
         )
     with l3:
         st.warning("**03 · Cloud & Visualization**")
         st.markdown(
             "- MQTT pub/sub (`broker.hivemq.com`)\n"
-            "- Node.js live dashboard (`dashboard/`)\n"
-            "- Streamlit Cloud public app\n"
+            "- Streamlit Cloud live hardware app\n"
+            "- Node.js Gridline local dashboard\n"
             "- Automatic CSV dataset logging\n"
-            "- Live AI vs. Edge agreement & latency"
+            "- Real-time AI alert feedback to ESP32"
         )
 
-    st.subheader("End-to-End Data Flow (Every 1 Second)")
+    st.subheader("End-to-End Closed-Loop Data Flow")
     st.graphviz_chart(
         """
         digraph {
@@ -419,14 +612,12 @@ with tab_arch:
           bgcolor="transparent";
           node [shape=box, style="rounded,filled", fillcolor="#16171a", color="#2dd4bf", fontcolor="#ececee", fontname="Helvetica"];
           edge [color="#8a8f98", fontcolor="#a0a5ae", fontsize=10];
-          S [label="Virtual Sensors\\n(Drone + IoT)"];
+          S [label="Sensors\\n(Drone + Ground IoT)"];
           E [label="ESP32 Edge MCU\\n(Local Rules + Alarm)"];
           M [label="MQTT Broker\\n(HiveMQ)"];
-          AI [label="Random Forest AI\\n(Python)"];
-          D [label="Command Center\\n+ CSV Dataset"];
+          AI [label="Streamlit Cloud +\\nRandom Forest AI"];
           S -> E -> M;
-          M -> D;
-          M -> AI [label="telemetry"];
+          M -> AI [label="telemetry JSON"];
           AI -> M [label="ml_alert (0-3)"];
           M -> E [label="OLED [ML]"];
         }
@@ -436,12 +627,14 @@ with tab_arch:
 
 # ============================ TAB 5: GUIDE & HELP ============================
 with tab_guide:
-    st.subheader("What This Project Does")
-    st.write(
-        "CrowdGuard combines simulated aerial drone crowd density with low-cost ground IoT sensors "
-        "(panic acoustics, barrier vibration, heat stress, gate counters, and motion) on an ESP32. "
-        "Every second it classifies crowd safety into **Safe**, **Moderate**, **High**, or **Critical** "
-        "to warn security teams before a stampede can occur."
+    st.subheader("How to Connect Real Physical ESP32 Hardware")
+    st.markdown(
+        "1. Flash `wokwi/sketch.ino` onto a physical **ESP32 DevKit v1** using Arduino IDE.\n"
+        "2. Change `WIFI_SSID` and `WIFI_PASSWORD` (lines 28–29) to your real Wi-Fi network.\n"
+        "3. Wire your sensors to the same GPIOs (remember a `1kΩ / 2kΩ` voltage divider on 5V HC-SR04 `ECHO` pins).\n"
+        "4. In the left sidebar of this website, switch **Data Source → Live Hardware / Wokwi (MQTT)**.\n"
+        "5. Live sensor data appears every 2 seconds, and with **Send AI prediction back to ESP32** checked, "
+        "this website sends Random Forest predictions back to your physical ESP32 OLED (`[ML]`)!"
     )
     st.subheader("Risk Thresholds (Based on Crowd-Safety Literature)")
     st.markdown(
@@ -452,7 +645,7 @@ with tab_guide:
     )
     st.subheader("Honest Limitations (For Academic Discussion)")
     st.markdown(
-        "- All sensor readings come from the Wokwi simulator rather than a live physical crowd or flying drone.\n"
+        "- Training data comes from the Wokwi simulator rather than a live physical crowd or flying drone.\n"
         "- Supervised labels originate from the ESP32 edge rule-set, so models learn to recover those rules under hardware sensor noise.\n"
-        "- Physical deployment requires replacing virtual sliders with a real drone vision pipeline (e.g., YOLOv8/CSRNet) and analog microphone/IMU hardware."
+        "- For real production deployment, replace the public HiveMQ broker with a private TLS-encrypted MQTT broker."
     )
