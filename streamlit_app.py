@@ -318,8 +318,8 @@ with st.sidebar:
         )
 
     st.divider()
-    st.caption(f"Model: {model_status}")
-    st.caption("Tip: Use ⋮ Menu → Settings → Theme to switch Dark / Light mode.")
+    st.caption("Active Model: Random Forest")
+    st.caption("Switch Dark / Light theme from ⋮ → Settings.")
 
 # ============================ HEADER & TABS ============================
 st.title("Intelligent Crowd Density & Stampede Prediction")
@@ -495,7 +495,7 @@ with tab_results:
     else:
         st.warning("model_comparison_results.csv not found in ml/outputs.")
 
-    st.subheader("IEEE Result Figures (300 DPI)")
+    st.subheader("Evaluation Plots")
     fig_meta = [
         ("fig1_class_distribution.png", "Fig. 1 · Class Distribution", "Sample count per risk class collected from Wokwi."),
         ("fig2_density_vs_noise.png", "Fig. 2 · Density vs. Panic Noise", "Feature space separation across Safe, Moderate, High, and Critical crowds."),
@@ -503,7 +503,7 @@ with tab_results:
         ("fig4_confusion_matrix.png", "Fig. 4 · Confusion Matrix (Random Forest)", "Diagonal = correct predictions; off-diagonal = misclassifications."),
         ("fig5_feature_importance.png", "Fig. 5 · Feature Importance", "Stress index and aerial crowd density dominate predictions."),
         ("fig6_roc_curves.png", "Fig. 6 · Multi-Class ROC Curves", "Per-class separability (AUC close to 1.0 indicates strong ranking)."),
-        ("fig7_isolation_forest_anomalies.png", "Fig. 7 · Isolation Forest Anomaly Scores", "Unsupervised detector trained only on normal crowds (inspired by Alzahrani & Algethami, 2025)."),
+        ("fig7_isolation_forest_anomalies.png", "Fig. 7 · Isolation Forest Anomaly Scores", "Unsupervised anomaly detector trained only on normal crowd readings."),
     ]
     for i in range(0, len(fig_meta), 2):
         cols = st.columns(2)
@@ -636,14 +636,14 @@ with tab_guide:
         "5. Live sensor data appears every 2 seconds, and with **Send AI prediction back to ESP32** checked, "
         "this website sends Random Forest predictions back to your physical ESP32 OLED (`[ML]`)!"
     )
-    st.subheader("Risk Thresholds (Based on Crowd-Safety Literature)")
+    st.subheader("Risk Thresholds")
     st.markdown(
         "- **0 · SAFE (`< 2.0 p/m²`):** Free movement, balanced entry/exit.\n"
         "- **1 · MODERATE (`2.0 – 3.5 p/m²`):** Slower flow, congestion forming.\n"
         "- **2 · HIGH (`3.5 – 5.0 p/m²`):** Bottlenecks, rising noise, heat, and barrier contact.\n"
         "- **3 · CRITICAL (`> 5.0 p/m²`):** Crowd turbulence and shockwaves — immediate evacuation control."
     )
-    st.subheader("Honest Limitations (For Academic Discussion)")
+    st.subheader("Current Limitations")
     st.markdown(
         "- Training data comes from the Wokwi simulator rather than a live physical crowd or flying drone.\n"
         "- Supervised labels originate from the ESP32 edge rule-set, so models learn to recover those rules under hardware sensor noise.\n"
