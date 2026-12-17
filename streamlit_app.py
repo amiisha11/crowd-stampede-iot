@@ -307,8 +307,97 @@ with st.sidebar:
     st.divider()
     st.caption("Active Model: Random Forest")
 
-# Apply Dark / Light Theme CSS + Plotly template
+# Apply Dark / Light Theme CSS + Smooth UI Animations + Plotly template
 PLOTLY_TEMPLATE = "plotly_white" if light_mode else "plotly_dark"
+shimmer_grad = (
+    "linear-gradient(90deg, #00ABE4, #60d5ff, #0077a8, #00ABE4)"
+    if light_mode
+    else "linear-gradient(90deg, #2dd4bf, #38bdf8, #818cf8, #2dd4bf)"
+)
+st.markdown(
+    f"""
+    <style>
+      @keyframes fadeUp {{
+        from {{ opacity: 0; transform: translateY(10px); }}
+        to   {{ opacity: 1; transform: translateY(0); }}
+      }}
+      @keyframes shimmerBar {{
+        0%   {{ background-position: 0% 50%; }}
+        100% {{ background-position: 200% 50%; }}
+      }}
+      @keyframes critPulse {{
+        0%, 100% {{ box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); }}
+        50%      {{ box-shadow: 0 0 22px 4px rgba(239, 68, 68, 0.28); }}
+      }}
+      @keyframes highPulse {{
+        0%, 100% {{ box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.25); }}
+        50%      {{ box-shadow: 0 0 16px 2px rgba(249, 115, 22, 0.20); }}
+      }}
+      @keyframes livePing {{
+        0%   {{ transform: scale(1); opacity: 0.9; }}
+        70%  {{ transform: scale(2.1); opacity: 0; }}
+        100% {{ transform: scale(2.1); opacity: 0; }}
+      }}
+
+      /* Animated top accent ribbon */
+      [data-testid="stAppViewContainer"]::before {{
+        content: "";
+        position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9999;
+        background: {shimmer_grad};
+        background-size: 200% 100%;
+        animation: shimmerBar 4s linear infinite;
+      }}
+
+      /* Smooth entrance & hover lift on cards */
+      .risk-card, .arch-card, .guide-box, .decision-box, .status-box, .circuit-wrap {{
+        animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      }}
+      .arch-card:hover, .guide-box:hover, .decision-box:hover {{
+        transform: translateY(-3px);
+        box-shadow: 0 8px 22px rgba(0, 171, 228, 0.14);
+      }}
+      [data-testid="stMetric"] {{
+        animation: fadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transition: transform 0.2s ease;
+      }}
+      [data-testid="stMetric"]:hover {{
+        transform: translateY(-2px);
+      }}
+      [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {{
+        transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+      }}
+      [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {{
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 171, 228, 0.22);
+      }}
+      [data-testid="stImage"] img {{
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        border-radius: 8px;
+      }}
+      [data-testid="stImage"] img:hover {{
+        transform: scale(1.015);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      }}
+
+      /* Risk-specific animated glow */
+      .risk-crit {{ animation: fadeUp 0.35s ease both, critPulse 1.6s ease-in-out infinite; }}
+      .risk-high {{ animation: fadeUp 0.35s ease both, highPulse 2.4s ease-in-out infinite; }}
+
+      /* Pulsing live connection indicator dot */
+      .live-dot {{
+        display: inline-block; position: relative;
+        width: 9px; height: 9px; border-radius: 50%;
+        background: #22c55e; margin-right: 9px; vertical-align: middle;
+      }}
+      .live-dot::after {{
+        content: ""; position: absolute; inset: 0; border-radius: 50%;
+        background: #22c55e; animation: livePing 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 if light_mode:
     st.markdown(
         """
@@ -508,10 +597,11 @@ def render_monitor_panel(dens, rate, n_db, v_g, t_c, h_pct, h_idx, source_tag, e
     edge_pred, edge_pts, bd_df = evaluate_edge_rules(dens, rate, n_db, v_g, h_idx)
     final_risk = max(edge_pred, ml_pred)
     color = RISK_COLORS[final_risk]
+    risk_anim = " risk-crit" if final_risk == 3 else (" risk-high" if final_risk == 2 else "")
 
     st.markdown(
         f"""
-        <div class="risk-card" style="border-left: 5px solid {color};">
+        <div class="risk-card{risk_anim}" style="border-left: 5px solid {color};">
           <div class="eyebrow">Zone 1 · {source_tag} · Combined Safety Status</div>
           <div class="risk-title" style="color: {color};">{RISK_NAMES[final_risk]}</div>
           <div class="risk-sub">{RISK_ACTIONS[final_risk]}</div>
@@ -617,7 +707,7 @@ with tab_live:
             with status_col1:
                 if snap["connected"]:
                     st.markdown(
-                        f'<div class="status-box status-ok"><strong>Connected</strong> to <code>{mqtt_broker}</code> · Listening on <code>{mqtt_topic}</code> · Received <strong>{snap["msg_count"]}</strong> packets</div>',
+                        f'<div class="status-box status-ok"><span class="live-dot"></span><strong>Connected</strong> to <code>{mqtt_broker}</code> · Listening on <code>{mqtt_topic}</code> · Received <strong>{snap["msg_count"]}</strong> packets</div>',
                         unsafe_allow_html=True,
                     )
                 elif snap["error"]:
