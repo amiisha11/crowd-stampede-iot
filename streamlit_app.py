@@ -312,7 +312,7 @@ PLOTLY_TEMPLATE = "plotly_white" if light_mode else "plotly_dark"
 shimmer_grad = (
     "linear-gradient(90deg, #00ABE4, #60d5ff, #0077a8, #00ABE4)"
     if light_mode
-    else "linear-gradient(90deg, #2dd4bf, #38bdf8, #818cf8, #2dd4bf)"
+    else "linear-gradient(90deg, #DDD0C8, #f3ece7, #b8a69a, #DDD0C8)"
 )
 st.markdown(
     f"""
@@ -508,69 +508,91 @@ else:
     st.markdown(
         """
         <style>
+          .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+            background-color: #323232 !important; color: #F5F0EC !important;
+          }
+          [data-testid="stSidebar"], [data-testid="stSidebar"] > div {
+            background-color: #262626 !important; color: #F5F0EC !important;
+            border-right: 1px solid #484441;
+          }
+          .stApp h1, .stApp h2, .stApp h3 { color: #DDD0C8 !important; }
+          button[data-baseweb="tab"][aria-selected="true"] {
+            color: #DDD0C8 !important;
+            border-bottom-color: #DDD0C8 !important;
+          }
           .risk-card {
             padding: 18px 22px; border-radius: 12px;
-            border: 1px solid #24262b; background: #111214;
+            border: 1px solid #4a4542; background: #262626;
             margin-bottom: 16px;
           }
           .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
-          .risk-sub { color: #a0a5ae; font-size: 0.95rem; }
-          .eyebrow { color: #6d727b; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+          .risk-sub { color: #DDD0C8; font-size: 0.95rem; }
+          .eyebrow { color: #b8aba3; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
           .arch-card {
-            background: #111214; border: 1px solid #24262b; border-radius: 12px;
+            background: #262626; border: 1px solid #4a4542; border-radius: 12px;
             padding: 16px 18px; height: 100%;
           }
           .arch-head {
             padding: 9px 13px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px;
           }
-          .arch-h1 { background: #122921; color: #6ee7b7; border: 1px solid #1f4d3d; }
-          .arch-h2 { background: #1a1d36; color: #a5b4fc; border: 1px solid #2d3363; }
-          .arch-h3 { background: #2b2212; color: #fcd34d; border: 1px solid #4d3b1c; }
-          .arch-card ul { margin: 0; padding-left: 18px; color: #d1d5db; font-size: 0.92rem; line-height: 1.65; }
+          .arch-h1 { background: #3b3734; color: #DDD0C8; border: 1px solid #DDD0C8; }
+          .arch-h2 { background: #DDD0C8; color: #323232; border: 1px solid #DDD0C8; }
+          .arch-h3 { background: #3b3734; color: #F5F0EC; border: 1px solid #7d736c; }
+          .arch-card ul { margin: 0; padding-left: 18px; color: #e8e0da; font-size: 0.92rem; line-height: 1.65; }
           .guide-box {
-            background: #111214; border: 1px solid #24262b; border-radius: 12px;
+            background: #262626; border: 1px solid #4a4542; border-left: 4px solid #DDD0C8; border-radius: 12px;
             padding: 18px 22px; margin-bottom: 16px;
           }
-          .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #f3f4f6; }
-          .guide-box p, .guide-box li { color: #d1d5db; line-height: 1.65; font-size: 0.95rem; }
+          .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #DDD0C8 !important; }
+          .guide-box p, .guide-box li { color: #e8e0da; line-height: 1.65; font-size: 0.95rem; }
           .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
           .decision-box {
-            background: #131b26; border: 1px solid #263548; border-radius: 10px;
+            background: #262626; border: 1px solid #4a4542; border-left: 4px solid #DDD0C8; border-radius: 10px;
             padding: 14px 16px; margin-top: 10px; line-height: 1.7; font-size: 0.92rem;
-            color: #dce4ee;
+            color: #F5F0EC;
           }
-          .decision-box .dec-title { font-weight: 700; color: #7dd3fc; margin-bottom: 4px; }
+          .decision-box .dec-title { font-weight: 700; color: #DDD0C8; margin-bottom: 4px; }
+          [data-testid="stMetricDelta"] {
+            background-color: #262626 !important;
+            color: #DDD0C8 !important;
+            border: 1px solid #DDD0C8;
+            border-radius: 999px;
+            padding: 2px 10px;
+            width: fit-content;
+          }
+          [data-testid="stMetricDelta"] svg { fill: #DDD0C8 !important; }
           [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
-            background-color: #181b21 !important;
-            color: #e2e8f0 !important;
-            border: 1px solid #2e3440 !important;
+            background-color: #DDD0C8 !important;
+            color: #323232 !important;
+            border: 1px solid #c7b8ae !important;
             border-radius: 8px !important;
+            font-weight: 600 !important;
           }
           [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
-            background-color: #232833 !important;
-            border-color: #475569 !important;
+            background-color: #ebe2dc !important;
+            border-color: #DDD0C8 !important;
           }
           [data-testid="stTextInput"] input, [data-baseweb="select"] > div {
-            background-color: #161920 !important;
-            color: #e2e8f0 !important;
-            border: 1px solid #2e3440 !important;
+            background-color: #262626 !important;
+            color: #F5F0EC !important;
+            border: 1px solid #57514d !important;
           }
           .stApp code {
-            background-color: #1e2430 !important;
-            color: #7dd3fc !important;
+            background-color: #3b3734 !important;
+            color: #DDD0C8 !important;
             padding: 2px 6px; border-radius: 5px;
           }
           .status-box {
             border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;
             font-size: 0.93rem; line-height: 1.65;
           }
-          .status-ok   { background: #0f241d; border: 1px solid #1e4d3b; color: #a7f3d0; }
-          .status-info { background: #131b26; border: 1px solid #263548; color: #cbd5e1; }
-          .status-warn { background: #261e10; border: 1px solid #52401d; color: #fde68a; }
-          .status-err  { background: #291316; border: 1px solid #5c242b; color: #fca5a5; }
+          .status-ok   { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #22c55e; color: #F5F0EC; }
+          .status-info { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #DDD0C8; color: #e8e0da; }
+          .status-warn { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #eab308; color: #fde68a; }
+          .status-err  { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #ef4444; color: #fca5a5; }
           .status-box ol { margin: 8px 0 0; padding-left: 20px; }
           .circuit-wrap {
-            background: #111214; border: 1px solid #24262b; border-radius: 12px;
+            background: #262626; border: 1px solid #4a4542; border-radius: 12px;
             padding: 16px; margin: 12px 0 18px; overflow-x: auto;
           }
         </style>
@@ -908,10 +930,10 @@ with tab_arch:
         )
 
     st.subheader("End-to-End Closed-Loop Data Flow")
-    gv_fill = "#FFFFFF" if light_mode else "#16171a"
-    gv_border = "#00ABE4" if light_mode else "#2dd4bf"
-    gv_text = "#0f172a" if light_mode else "#ececee"
-    gv_edge = "#0077a8" if light_mode else "#8a8f98"
+    gv_fill = "#FFFFFF" if light_mode else "#262626"
+    gv_border = "#00ABE4" if light_mode else "#DDD0C8"
+    gv_text = "#0f172a" if light_mode else "#F5F0EC"
+    gv_edge = "#0077a8" if light_mode else "#DDD0C8"
     st.graphviz_chart(
         f"""
         digraph {{
