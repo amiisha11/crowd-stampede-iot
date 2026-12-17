@@ -371,6 +371,36 @@ if light_mode:
             width: fit-content;
           }
           [data-testid="stMetricDelta"] svg { fill: #0f5132 !important; }
+          [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+          }
+          [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
+            background-color: #e2e8f0 !important;
+            border-color: #94a3b8 !important;
+          }
+          [data-testid="stTextInput"] input, [data-baseweb="select"] > div {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+          }
+          .stApp code {
+            background-color: #e2e8f0 !important;
+            color: #0f172a !important;
+            padding: 2px 6px; border-radius: 5px;
+          }
+          .status-box {
+            border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;
+            font-size: 0.93rem; line-height: 1.65;
+          }
+          .status-ok   { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46 !important; }
+          .status-info { background: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e !important; }
+          .status-warn { background: #fffbeb; border: 1px solid #fde68a; color: #78350f !important; }
+          .status-err  { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b !important; }
+          .status-box strong, .status-box li, .status-box div { color: inherit !important; }
+          .status-box ol { margin: 8px 0 0; padding-left: 20px; }
           .circuit-wrap {
             background: #ffffff; border: 1px solid #d8dce3; border-radius: 12px;
             padding: 16px; margin: 12px 0 18px; overflow-x: auto;
@@ -411,11 +441,40 @@ else:
           .guide-box p, .guide-box li { color: #d1d5db; line-height: 1.65; font-size: 0.95rem; }
           .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
           .decision-box {
-            background: #111c2d; border: 1px solid #1e3a5f; border-radius: 10px;
+            background: #131b26; border: 1px solid #263548; border-radius: 10px;
             padding: 14px 16px; margin-top: 10px; line-height: 1.7; font-size: 0.92rem;
-            color: #e2e8f0;
+            color: #dce4ee;
           }
-          .decision-box .dec-title { font-weight: 700; color: #60a5fa; margin-bottom: 4px; }
+          .decision-box .dec-title { font-weight: 700; color: #7dd3fc; margin-bottom: 4px; }
+          [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
+            background-color: #181b21 !important;
+            color: #e2e8f0 !important;
+            border: 1px solid #2e3440 !important;
+            border-radius: 8px !important;
+          }
+          [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
+            background-color: #232833 !important;
+            border-color: #475569 !important;
+          }
+          [data-testid="stTextInput"] input, [data-baseweb="select"] > div {
+            background-color: #161920 !important;
+            color: #e2e8f0 !important;
+            border: 1px solid #2e3440 !important;
+          }
+          .stApp code {
+            background-color: #1e2430 !important;
+            color: #7dd3fc !important;
+            padding: 2px 6px; border-radius: 5px;
+          }
+          .status-box {
+            border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;
+            font-size: 0.93rem; line-height: 1.65;
+          }
+          .status-ok   { background: #0f241d; border: 1px solid #1e4d3b; color: #a7f3d0; }
+          .status-info { background: #131b26; border: 1px solid #263548; color: #cbd5e1; }
+          .status-warn { background: #261e10; border: 1px solid #52401d; color: #fde68a; }
+          .status-err  { background: #291316; border: 1px solid #5c242b; color: #fca5a5; }
+          .status-box ol { margin: 8px 0 0; padding-left: 20px; }
           .circuit-wrap {
             background: #111214; border: 1px solid #24262b; border-radius: 12px;
             padding: 16px; margin: 12px 0 18px; overflow-x: auto;
@@ -552,21 +611,37 @@ with tab_live:
             status_col1, status_col2 = st.columns([3, 1])
             with status_col1:
                 if snap["connected"]:
-                    st.success(f"Connected to `{mqtt_broker}` · Listening on `{mqtt_topic}` · Received `{snap['msg_count']}` packets")
+                    st.markdown(
+                        f'<div class="status-box status-ok"><strong>Connected</strong> to <code>{mqtt_broker}</code> · Listening on <code>{mqtt_topic}</code> · Received <strong>{snap["msg_count"]}</strong> packets</div>',
+                        unsafe_allow_html=True,
+                    )
                 elif snap["error"]:
-                    st.error(f"MQTT Error: {snap['error']}")
+                    st.markdown(
+                        f'<div class="status-box status-err"><strong>MQTT Error:</strong> {snap["error"]}</div>',
+                        unsafe_allow_html=True,
+                    )
                 else:
-                    st.warning(f"Connecting to `{mqtt_broker}`...")
+                    st.markdown(
+                        f'<div class="status-box status-warn"><strong>Connecting</strong> to <code>{mqtt_broker}</code>...</div>',
+                        unsafe_allow_html=True,
+                    )
             with status_col2:
                 if st.button("Refresh Now", use_container_width=True):
                     st.rerun()
 
             if snap["latest"] is None:
-                st.info(
-                    "**Waiting for your ESP32 hardware or Wokwi simulation to publish data...**\n\n"
-                    "1. Open your Wokwi project (or power on your physical ESP32 running `wokwi/sketch.ino`).\n"
-                    "2. Ensure `TOPIC_TELEMETRY` matches the topic in the sidebar.\n"
-                    "3. Live readings, AI predictions, and charts will appear here automatically every 2 seconds!"
+                st.markdown(
+                    """
+                    <div class="status-box status-info">
+                      <div><strong>Waiting for your ESP32 hardware or Wokwi simulation to publish data...</strong></div>
+                      <ol>
+                        <li>Open your Wokwi project (or power on your physical ESP32 running <code>wokwi/sketch.ino</code>).</li>
+                        <li>Ensure <code>TOPIC_TELEMETRY</code> matches the topic in the sidebar.</li>
+                        <li>Live readings, AI predictions, and charts will appear here automatically every 2 seconds.</li>
+                      </ol>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
                 return
 
