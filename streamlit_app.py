@@ -28,7 +28,6 @@ from sklearn.ensemble import RandomForestClassifier
 # ============================ PAGE CONFIG ============================
 st.set_page_config(
     page_title="CrowdGuard · Stampede Prediction Command Center",
-    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -255,9 +254,9 @@ model, model_status = load_or_train_model(df)
 
 # ============================ SIDEBAR CONTROLS ============================
 with st.sidebar:
-    st.markdown("## 🛡️ CrowdGuard")
+    st.markdown("## CrowdGuard")
     st.caption("Zone 1 · Main Gate · ESP32 + Drone + ML")
-    light_mode = st.toggle("☀️ Light Mode", value=False)
+    light_mode = st.toggle("Light Mode", value=False)
     st.divider()
 
     mode = st.radio(
@@ -336,6 +335,25 @@ if light_mode:
           .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
           .risk-sub { color: #555c67 !important; font-size: 0.95rem; }
           .eyebrow { color: #6d727b !important; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+          .arch-card {
+            background: #ffffff; border: 1px solid #d8dce3; border-radius: 12px;
+            padding: 16px 18px; height: 100%; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+          }
+          .arch-head {
+            padding: 9px 13px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px;
+          }
+          .arch-h1 { background: #e6f7f0; color: #0f5132 !important; border: 1px solid #b7e4cf; }
+          .arch-h2 { background: #eef2ff; color: #312e81 !important; border: 1px solid #c7d2fe; }
+          .arch-h3 { background: #fef3c7; color: #78350f !important; border: 1px solid #fde68a; }
+          .arch-card ul { margin: 0; padding-left: 18px; color: #2b303a !important; font-size: 0.92rem; line-height: 1.65; }
+          .arch-card li { color: #2b303a !important; }
+          .guide-box {
+            background: #ffffff; border: 1px solid #d8dce3; border-radius: 12px;
+            padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+          }
+          .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #0f172a !important; }
+          .guide-box p, .guide-box li { color: #2b303a !important; line-height: 1.65; font-size: 0.95rem; }
+          .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -352,6 +370,24 @@ else:
           .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
           .risk-sub { color: #a0a5ae; font-size: 0.95rem; }
           .eyebrow { color: #6d727b; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+          .arch-card {
+            background: #111214; border: 1px solid #24262b; border-radius: 12px;
+            padding: 16px 18px; height: 100%;
+          }
+          .arch-head {
+            padding: 9px 13px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px;
+          }
+          .arch-h1 { background: #122921; color: #6ee7b7; border: 1px solid #1f4d3d; }
+          .arch-h2 { background: #1a1d36; color: #a5b4fc; border: 1px solid #2d3363; }
+          .arch-h3 { background: #2b2212; color: #fcd34d; border: 1px solid #4d3b1c; }
+          .arch-card ul { margin: 0; padding-left: 18px; color: #d1d5db; font-size: 0.92rem; line-height: 1.65; }
+          .guide-box {
+            background: #111214; border: 1px solid #24262b; border-radius: 12px;
+            padding: 18px 22px; margin-bottom: 16px;
+          }
+          .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #f3f4f6; }
+          .guide-box p, .guide-box li { color: #d1d5db; line-height: 1.65; font-size: 0.95rem; }
+          .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -362,7 +398,7 @@ st.title("Intelligent Crowd Density & Stampede Prediction")
 st.caption("Autonomous Drones · ESP32 IoT · MQTT · Machine Learning Command Center")
 
 tab_live, tab_results, tab_data, tab_arch, tab_guide = st.tabs(
-    ["📡 Live AI Monitor", "🤖 AI Results", "📊 Dataset Explorer", "🧭 Architecture", "❓ Guide & Help"]
+    ["Live AI Monitor", "AI Results", "Dataset Explorer", "Architecture", "Guide & Help"]
 )
 
 
@@ -478,13 +514,13 @@ with tab_live:
             status_col1, status_col2 = st.columns([3, 1])
             with status_col1:
                 if snap["connected"]:
-                    st.success(f"🟢 Connected to `{mqtt_broker}` · Listening on `{mqtt_topic}` · Received `{snap['msg_count']}` packets")
+                    st.success(f"Connected to `{mqtt_broker}` · Listening on `{mqtt_topic}` · Received `{snap['msg_count']}` packets")
                 elif snap["error"]:
-                    st.error(f"🔴 MQTT Error: {snap['error']}")
+                    st.error(f"MQTT Error: {snap['error']}")
                 else:
-                    st.warning(f"🟡 Connecting to `{mqtt_broker}`...")
+                    st.warning(f"Connecting to `{mqtt_broker}`...")
             with status_col2:
-                if st.button("🔄 Refresh Now", use_container_width=True):
+                if st.button("Refresh Now", use_container_width=True):
                     st.rerun()
 
             if snap["latest"] is None:
@@ -602,7 +638,7 @@ with tab_data:
     st.subheader("Dataset Preview")
     st.dataframe(df.head(25), use_container_width=True)
     st.download_button(
-        "⬇ Download crowd_simulation_data.csv",
+        "Download crowd_simulation_data.csv",
         data=CSV_PATH.read_bytes(),
         file_name="crowd_simulation_data.csv",
         mime="text/csv",
@@ -613,43 +649,68 @@ with tab_arch:
     st.subheader("Three-Layer System Architecture")
     l1, l2, l3 = st.columns(3)
     with l1:
-        st.success("**01 · Sensing & Embedded (ESP32)**")
         st.markdown(
-            "- ESP32 DevKit v1 (Wokwi or real hardware)\n"
-            "- Drone density feed (`GPIO 34`)\n"
-            "- Panic noise sensor (`GPIO 35`)\n"
-            "- 2× HC-SR04 gate counters\n"
-            "- DHT22, PIR, MPU6050 IMU\n"
-            "- Local OLED, LEDs & Buzzer failsafe"
+            """
+            <div class="arch-card">
+              <div class="arch-head arch-h1">01 · Sensing &amp; Embedded (ESP32)</div>
+              <ul>
+                <li>ESP32 DevKit v1 (Wokwi or real hardware)</li>
+                <li>Drone density feed (<code>GPIO 34</code>)</li>
+                <li>Panic noise sensor (<code>GPIO 35</code>)</li>
+                <li>2x HC-SR04 gate counters</li>
+                <li>DHT22, PIR, MPU6050 IMU</li>
+                <li>Local OLED, LEDs &amp; Buzzer failsafe</li>
+              </ul>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
     with l2:
-        st.info("**02 · Processing & AI (Python)**")
         st.markdown(
-            "- Outlier cleaning + Stress Index\n"
-            "- Leak-free 75/25 split + sensor noise\n"
-            "- 6 classifiers compared (5-fold CV)\n"
-            "- Best: Random Forest (**89.64% F1**)\n"
-            "- Isolation Forest anomaly detector\n"
-            "- Live closed-loop MQTT inference"
+            """
+            <div class="arch-card">
+              <div class="arch-head arch-h2">02 · Processing &amp; AI (Python)</div>
+              <ul>
+                <li>Outlier cleaning + Stress Index</li>
+                <li>Leak-free 75/25 split + sensor noise</li>
+                <li>6 classifiers compared (5-fold CV)</li>
+                <li>Best: Random Forest (<strong>89.64% F1</strong>)</li>
+                <li>Isolation Forest anomaly detector</li>
+                <li>Live closed-loop MQTT inference</li>
+              </ul>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
     with l3:
-        st.warning("**03 · Cloud & Visualization**")
         st.markdown(
-            "- MQTT pub/sub (`broker.hivemq.com`)\n"
-            "- Streamlit Cloud live hardware app\n"
-            "- Node.js Gridline local dashboard\n"
-            "- Automatic CSV dataset logging\n"
-            "- Real-time AI alert feedback to ESP32"
+            """
+            <div class="arch-card">
+              <div class="arch-head arch-h3">03 · Cloud &amp; Visualization</div>
+              <ul>
+                <li>MQTT pub/sub (<code>broker.hivemq.com</code>)</li>
+                <li>Streamlit Cloud live hardware app</li>
+                <li>Node.js Gridline local dashboard</li>
+                <li>Automatic CSV dataset logging</li>
+                <li>Real-time AI alert feedback to ESP32</li>
+              </ul>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
     st.subheader("End-to-End Closed-Loop Data Flow")
+    gv_fill = "#ffffff" if light_mode else "#16171a"
+    gv_border = "#0d9488" if light_mode else "#2dd4bf"
+    gv_text = "#16181c" if light_mode else "#ececee"
+    gv_edge = "#555c67" if light_mode else "#8a8f98"
     st.graphviz_chart(
-        """
-        digraph {
+        f"""
+        digraph {{
           rankdir=LR;
           bgcolor="transparent";
-          node [shape=box, style="rounded,filled", fillcolor="#16171a", color="#2dd4bf", fontcolor="#ececee", fontname="Helvetica"];
-          edge [color="#8a8f98", fontcolor="#a0a5ae", fontsize=10];
+          node [shape=box, style="rounded,filled", fillcolor="{gv_fill}", color="{gv_border}", fontcolor="{gv_text}", fontname="Helvetica"];
+          edge [color="{gv_edge}", fontcolor="{gv_edge}", fontsize=10];
           S [label="Sensors\\n(Drone + Ground IoT)"];
           E [label="ESP32 Edge MCU\\n(Local Rules + Alarm)"];
           M [label="MQTT Broker\\n(HiveMQ)"];
@@ -658,46 +719,55 @@ with tab_arch:
           M -> AI [label="telemetry JSON"];
           AI -> M [label="ml_alert (0-3)"];
           M -> E [label="OLED [ML]"];
-        }
+        }}
         """,
         use_container_width=True,
     )
 
 # ============================ TAB 5: GUIDE & HELP ============================
 with tab_guide:
-    with st.container(border=True):
-        st.subheader("What This System Does")
-        st.write(
-            "CrowdGuard combines aerial crowd density (from a drone vision feed) with ground IoT sensors "
-            "(panic acoustics, barrier vibration, heat stress, gate counters, and motion) on an ESP32. "
-            "Every second, it checks both on-device rules and a trained Random Forest model to warn security "
-            "teams before dangerous crowd surges occur."
-        )
+    st.markdown(
+        """
+        <div class="guide-box">
+          <h3>What This System Does</h3>
+          <p>
+            CrowdGuard combines aerial crowd density (from a drone vision feed) with ground IoT sensors
+            (panic acoustics, barrier vibration, heat stress, gate counters, and motion) on an ESP32.
+            Every second, it checks both on-device rules and a trained Random Forest model to warn security
+            teams before dangerous crowd surges occur.
+          </p>
+        </div>
 
-    with st.container(border=True):
-        st.subheader("How to Connect Real Physical ESP32 Hardware")
-        st.markdown(
-            "1. Flash `wokwi/sketch.ino` onto a physical **ESP32 DevKit v1** using Arduino IDE.\n"
-            "2. Change `WIFI_SSID` and `WIFI_PASSWORD` (lines 28–29) to your real Wi-Fi network.\n"
-            "3. Wire your sensors to the same GPIOs (use a `1kΩ / 2kΩ` voltage divider on 5V HC-SR04 `ECHO` pins).\n"
-            "4. In the left sidebar of this website, switch **Data Source → Live Hardware / Wokwi (MQTT)**.\n"
-            "5. Live sensor data appears every 2 seconds, and with **Send AI prediction back to ESP32** checked, "
-            "this website sends Random Forest predictions back to your physical ESP32 OLED (`[ML]`)."
-        )
+        <div class="guide-box">
+          <h3>How to Connect Real Physical ESP32 Hardware</h3>
+          <ol>
+            <li>Flash <code>wokwi/sketch.ino</code> onto a physical <strong>ESP32 DevKit v1</strong> using Arduino IDE.</li>
+            <li>Change <code>WIFI_SSID</code> and <code>WIFI_PASSWORD</code> (lines 28–29) to your real Wi-Fi network.</li>
+            <li>Wire your sensors to the same GPIOs (use a <code>1kΩ / 2kΩ</code> voltage divider on 5V HC-SR04 <code>ECHO</code> pins).</li>
+            <li>In the left sidebar of this website, switch <strong>Data Source → Live Hardware / Wokwi (MQTT)</strong>.</li>
+            <li>Live sensor data appears every 2 seconds, and with <strong>Send AI prediction back to ESP32</strong> checked,
+                this website sends Random Forest predictions back to your physical ESP32 OLED (<code>[ML]</code>).</li>
+          </ol>
+        </div>
 
-    with st.container(border=True):
-        st.subheader("Risk Thresholds")
-        st.markdown(
-            "- **0 · SAFE (`< 2.0 p/m²`):** Free movement, balanced entry/exit.\n"
-            "- **1 · MODERATE (`2.0 – 3.5 p/m²`):** Slower flow, congestion forming.\n"
-            "- **2 · HIGH (`3.5 – 5.0 p/m²`):** Bottlenecks, rising noise, heat, and barrier contact.\n"
-            "- **3 · CRITICAL (`> 5.0 p/m²`):** Crowd turbulence and shockwaves — immediate evacuation control."
-        )
+        <div class="guide-box">
+          <h3>Risk Thresholds</h3>
+          <ul>
+            <li><strong>0 · SAFE (&lt; 2.0 p/m²):</strong> Free movement, balanced entry/exit.</li>
+            <li><strong>1 · MODERATE (2.0 – 3.5 p/m²):</strong> Slower flow, congestion forming.</li>
+            <li><strong>2 · HIGH (3.5 – 5.0 p/m²):</strong> Bottlenecks, rising noise, heat, and barrier contact.</li>
+            <li><strong>3 · CRITICAL (&gt; 5.0 p/m²):</strong> Crowd turbulence and shockwaves — immediate evacuation control.</li>
+          </ul>
+        </div>
 
-    with st.container(border=True):
-        st.subheader("Current Limitations")
-        st.markdown(
-            "- Training data comes from the Wokwi simulator rather than a live physical crowd or flying drone.\n"
-            "- Supervised labels originate from the ESP32 edge rule-set, so models learn to recover those rules under sensor noise.\n"
-            "- For real deployment, replace the public HiveMQ broker with a private TLS-encrypted MQTT broker."
-        )
+        <div class="guide-box">
+          <h3>Current Limitations</h3>
+          <ul>
+            <li>Training data comes from the Wokwi simulator rather than a live physical crowd or flying drone.</li>
+            <li>Supervised labels originate from the ESP32 edge rule-set, so models learn to recover those rules under sensor noise.</li>
+            <li>For real deployment, replace the public HiveMQ broker with a private TLS-encrypted MQTT broker.</li>
+          </ul>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
