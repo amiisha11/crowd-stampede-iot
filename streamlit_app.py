@@ -314,97 +314,102 @@ if light_mode:
         """
         <style>
           .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
-            background-color: #f4f6f9 !important; color: #16181c !important;
+            background-color: #E9F1FA !important; color: #0f172a !important;
           }
           [data-testid="stSidebar"], [data-testid="stSidebar"] > div {
-            background-color: #ffffff !important; color: #16181c !important;
-            border-right: 1px solid #e2e5ea;
+            background-color: #FFFFFF !important; color: #0f172a !important;
+            border-right: 1px solid #c7ddf5;
           }
           .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp li, .stApp label,
           [data-testid="stMetricValue"], [data-testid="stMetricLabel"],
           [data-testid="stSidebar"] p, [data-testid="stSidebar"] label, [data-testid="stSidebar"] span {
-            color: #16181c !important;
+            color: #0f172a !important;
+          }
+          button[data-baseweb="tab"][aria-selected="true"] {
+            color: #00ABE4 !important;
+            border-bottom-color: #00ABE4 !important;
           }
           [data-testid="stVerticalBlockBorderWrapper"] {
-            background-color: #ffffff !important; border-color: #d8dce3 !important;
+            background-color: #FFFFFF !important; border-color: #c7ddf5 !important;
           }
           .risk-card {
             padding: 18px 22px; border-radius: 12px;
-            border: 1px solid #d8dce3; background: #ffffff;
-            margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border: 1px solid #c7ddf5; background: #FFFFFF;
+            margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,171,228,0.08);
           }
           .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
-          .risk-sub { color: #555c67 !important; font-size: 0.95rem; }
-          .eyebrow { color: #6d727b !important; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+          .risk-sub { color: #334155 !important; font-size: 0.95rem; }
+          .eyebrow { color: #00ABE4 !important; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
           .arch-card {
-            background: #ffffff; border: 1px solid #d8dce3; border-radius: 12px;
-            padding: 16px 18px; height: 100%; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            background: #FFFFFF; border: 1px solid #c7ddf5; border-radius: 12px;
+            padding: 16px 18px; height: 100%; box-shadow: 0 2px 8px rgba(0,171,228,0.07);
           }
           .arch-head {
             padding: 9px 13px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px;
           }
-          .arch-h1 { background: #e6f7f0; color: #0f5132 !important; border: 1px solid #b7e4cf; }
-          .arch-h2 { background: #eef2ff; color: #312e81 !important; border: 1px solid #c7d2fe; }
-          .arch-h3 { background: #fef3c7; color: #78350f !important; border: 1px solid #fde68a; }
-          .arch-card ul { margin: 0; padding-left: 18px; color: #2b303a !important; font-size: 0.92rem; line-height: 1.65; }
-          .arch-card li { color: #2b303a !important; }
+          .arch-h1 { background: #E9F1FA; color: #0077a8 !important; border: 1px solid #00ABE4; }
+          .arch-h2 { background: #00ABE4; color: #FFFFFF !important; border: 1px solid #0095c7; }
+          .arch-h3 { background: #E9F1FA; color: #0f172a !important; border: 1px solid #9ec9f2; }
+          .arch-card ul { margin: 0; padding-left: 18px; color: #1e293b !important; font-size: 0.92rem; line-height: 1.65; }
+          .arch-card li { color: #1e293b !important; }
           .guide-box {
-            background: #ffffff; border: 1px solid #d8dce3; border-radius: 12px;
-            padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            background: #FFFFFF; border: 1px solid #c7ddf5; border-left: 4px solid #00ABE4; border-radius: 12px;
+            padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,171,228,0.07);
           }
-          .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #0f172a !important; }
-          .guide-box p, .guide-box li { color: #2b303a !important; line-height: 1.65; font-size: 0.95rem; }
+          .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #0077a8 !important; }
+          .guide-box p, .guide-box li { color: #1e293b !important; line-height: 1.65; font-size: 0.95rem; }
           .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
           .decision-box {
-            background: #eef6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+            background: #FFFFFF; border: 1px solid #00ABE4; border-left: 4px solid #00ABE4; border-radius: 10px;
             padding: 14px 16px; margin-top: 10px; line-height: 1.7; font-size: 0.92rem;
-            color: #1e293b !important;
+            color: #0f172a !important; box-shadow: 0 2px 6px rgba(0,171,228,0.08);
           }
-          .decision-box .dec-title { font-weight: 700; color: #1d4ed8 !important; margin-bottom: 4px; }
-          .decision-box div { color: #1e293b !important; }
+          .decision-box .dec-title { font-weight: 700; color: #00ABE4 !important; margin-bottom: 4px; }
+          .decision-box div { color: #0f172a !important; }
           [data-testid="stMetricDelta"] {
-            background-color: #e6f7f0 !important;
-            color: #0f5132 !important;
-            border: 1px solid #b7e4cf;
+            background-color: #FFFFFF !important;
+            color: #0077a8 !important;
+            border: 1px solid #00ABE4;
             border-radius: 999px;
             padding: 2px 10px;
             width: fit-content;
           }
-          [data-testid="stMetricDelta"] svg { fill: #0f5132 !important; }
+          [data-testid="stMetricDelta"] svg { fill: #00ABE4 !important; }
           [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
-            background-color: #ffffff !important;
-            color: #0f172a !important;
-            border: 1px solid #cbd5e1 !important;
+            background-color: #00ABE4 !important;
+            color: #FFFFFF !important;
+            border: 1px solid #0095c7 !important;
             border-radius: 8px !important;
+            font-weight: 600 !important;
           }
           [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
-            background-color: #e2e8f0 !important;
-            border-color: #94a3b8 !important;
+            background-color: #0095c7 !important;
+            border-color: #0077a8 !important;
           }
           [data-testid="stTextInput"] input, [data-baseweb="select"] > div {
-            background-color: #ffffff !important;
+            background-color: #FFFFFF !important;
             color: #0f172a !important;
-            border: 1px solid #cbd5e1 !important;
+            border: 1px solid #9ec9f2 !important;
           }
           .stApp code {
-            background-color: #e2e8f0 !important;
-            color: #0f172a !important;
+            background-color: #E9F1FA !important;
+            color: #0077a8 !important;
             padding: 2px 6px; border-radius: 5px;
           }
           .status-box {
             border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;
             font-size: 0.93rem; line-height: 1.65;
           }
-          .status-ok   { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46 !important; }
-          .status-info { background: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e !important; }
-          .status-warn { background: #fffbeb; border: 1px solid #fde68a; color: #78350f !important; }
-          .status-err  { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b !important; }
+          .status-ok   { background: #FFFFFF; border: 1px solid #00ABE4; border-left: 4px solid #00ABE4; color: #0f172a !important; }
+          .status-info { background: #FFFFFF; border: 1px solid #c7ddf5; border-left: 4px solid #00ABE4; color: #0f172a !important; }
+          .status-warn { background: #FFFFFF; border: 1px solid #f59e0b; border-left: 4px solid #f59e0b; color: #78350f !important; }
+          .status-err  { background: #FFFFFF; border: 1px solid #ef4444; border-left: 4px solid #ef4444; color: #991b1b !important; }
           .status-box strong, .status-box li, .status-box div { color: inherit !important; }
           .status-box ol { margin: 8px 0 0; padding-left: 20px; }
           .circuit-wrap {
-            background: #ffffff; border: 1px solid #d8dce3; border-radius: 12px;
+            background: #FFFFFF; border: 1px solid #c7ddf5; border-radius: 12px;
             padding: 16px; margin: 12px 0 18px; overflow-x: auto;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            box-shadow: 0 2px 8px rgba(0,171,228,0.07);
           }
         </style>
         """,
@@ -813,10 +818,10 @@ with tab_arch:
         )
 
     st.subheader("End-to-End Closed-Loop Data Flow")
-    gv_fill = "#ffffff" if light_mode else "#16171a"
-    gv_border = "#0d9488" if light_mode else "#2dd4bf"
-    gv_text = "#16181c" if light_mode else "#ececee"
-    gv_edge = "#555c67" if light_mode else "#8a8f98"
+    gv_fill = "#FFFFFF" if light_mode else "#16171a"
+    gv_border = "#00ABE4" if light_mode else "#2dd4bf"
+    gv_text = "#0f172a" if light_mode else "#ececee"
+    gv_edge = "#0077a8" if light_mode else "#8a8f98"
     st.graphviz_chart(
         f"""
         digraph {{
