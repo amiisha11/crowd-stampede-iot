@@ -415,9 +415,27 @@ if light_mode:
           [data-testid="stSidebar"] p, [data-testid="stSidebar"] label, [data-testid="stSidebar"] span {
             color: #0f172a !important;
           }
+          [data-testid="stMetricValue"] { font-size: 1.7rem !important; }
+          [data-baseweb="tab-list"] {
+            background: #FFFFFF !important; border: 1px solid #c7ddf5 !important;
+            border-radius: 12px !important; padding: 5px 8px !important; gap: 6px !important;
+            box-shadow: 0 2px 8px rgba(0,171,228,0.07);
+          }
+          button[data-baseweb="tab"] {
+            border-radius: 8px !important; padding: 8px 16px !important; border-bottom: none !important;
+          }
+          button[data-baseweb="tab"] p {
+            font-weight: 700 !important; font-size: 0.94rem !important; color: #334155 !important;
+          }
           button[data-baseweb="tab"][aria-selected="true"] {
-            color: #00ABE4 !important;
-            border-bottom-color: #00ABE4 !important;
+            background: #00ABE4 !important; border-bottom: none !important;
+          }
+          button[data-baseweb="tab"][aria-selected="true"] p {
+            color: #FFFFFF !important; font-weight: 700 !important;
+          }
+          [data-testid="stToggle"] label p { font-weight: 700 !important; color: #0f172a !important; }
+          [data-testid="stToggle"] [role="checkbox"] {
+            border: 1.5px solid #00ABE4 !important;
           }
           [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: #FFFFFF !important; border-color: #c7ddf5 !important;
@@ -469,8 +487,13 @@ if light_mode:
             background-color: #00ABE4 !important;
             color: #FFFFFF !important;
             border: 1px solid #0095c7 !important;
-            border-radius: 8px !important;
-            font-weight: 600 !important;
+            border-radius: 999px !important;
+            font-weight: 700 !important;
+            padding: 6px 18px !important;
+          }
+          [data-testid="stButton"] button p, [data-testid="stButton"] button span,
+          [data-testid="stDownloadButton"] button p, [data-testid="stDownloadButton"] button span {
+            color: #FFFFFF !important; font-weight: 700 !important;
           }
           [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
             background-color: #0095c7 !important;
@@ -529,13 +552,23 @@ else:
           .stApp p, .stApp li, .stApp label, [data-testid="stMetricValue"] {
             color: #F4F4F5 !important;
           }
+          [data-testid="stMetricValue"] { font-size: 1.7rem !important; }
           [data-testid="stMetricLabel"] { color: #A1A1AA !important; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
+          [data-baseweb="tab-list"] {
+            background: #09090b !important; border: 1px solid #27272a !important;
+            border-radius: 12px !important; padding: 5px 8px !important; gap: 6px !important;
+          }
           button[data-baseweb="tab"] {
-            color: #71717A !important; font-weight: 500;
+            border-radius: 8px !important; padding: 8px 16px !important; border-bottom: none !important;
+          }
+          button[data-baseweb="tab"] p {
+            color: #a1a1aa !important; font-weight: 700 !important; font-size: 0.94rem !important;
           }
           button[data-baseweb="tab"][aria-selected="true"] {
-            color: #FFFFFF !important;
-            border-bottom-color: #FFFFFF !important;
+            background: #FFFFFF !important; border-bottom: none !important;
+          }
+          button[data-baseweb="tab"][aria-selected="true"] p {
+            color: #000000 !important; font-weight: 700 !important;
           }
           .risk-card {
             padding: 20px 24px; border-radius: 14px;
@@ -586,8 +619,12 @@ else:
             color: #000000 !important;
             border: 1px solid #FFFFFF !important;
             border-radius: 999px !important;
-            font-weight: 600 !important;
+            font-weight: 700 !important;
             padding: 6px 18px !important;
+          }
+          [data-testid="stButton"] button p, [data-testid="stButton"] button span,
+          [data-testid="stDownloadButton"] button p, [data-testid="stDownloadButton"] button span {
+            color: #000000 !important; font-weight: 700 !important;
           }
           [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
             background-color: #e4e4e7 !important;
