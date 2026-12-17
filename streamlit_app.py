@@ -354,6 +354,13 @@ if light_mode:
           .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #0f172a !important; }
           .guide-box p, .guide-box li { color: #2b303a !important; line-height: 1.65; font-size: 0.95rem; }
           .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
+          .decision-box {
+            background: #eef6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+            padding: 14px 16px; margin-top: 10px; line-height: 1.7; font-size: 0.92rem;
+            color: #1e293b !important;
+          }
+          .decision-box .dec-title { font-weight: 700; color: #1d4ed8 !important; margin-bottom: 4px; }
+          .decision-box div { color: #1e293b !important; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -388,6 +395,12 @@ else:
           .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #f3f4f6; }
           .guide-box p, .guide-box li { color: #d1d5db; line-height: 1.65; font-size: 0.95rem; }
           .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
+          .decision-box {
+            background: #111c2d; border: 1px solid #1e3a5f; border-radius: 10px;
+            padding: 14px 16px; margin-top: 10px; line-height: 1.7; font-size: 0.92rem;
+            color: #e2e8f0;
+          }
+          .decision-box .dec-title { font-weight: 700; color: #60a5fa; margin-bottom: 4px; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -461,10 +474,16 @@ def render_monitor_panel(dens, rate, n_db, v_g, t_c, h_pct, h_idx, source_tag, e
     with col_right:
         st.subheader(f"Why This Level? (Edge Score: {edge_pts} pts → {RISK_NAMES[edge_pred]})")
         st.dataframe(bd_df, use_container_width=True, hide_index=True)
-        st.info(
-            f"**Combined Safety Decision:** ESP32 Edge Rule says **{RISK_NAMES[edge_pred]}**, "
-            f"Random Forest AI says **{RISK_NAMES[ml_pred]}** ({ml_conf:.1f}%). "
-            f"Final alert uses the stricter level: **{RISK_NAMES[final_risk]}**."
+        st.markdown(
+            f"""
+            <div class="decision-box">
+              <div class="dec-title">Combined Safety Decision:</div>
+              <div>ESP32 Edge Rule says <strong>{RISK_NAMES[edge_pred]}</strong></div>
+              <div>Random Forest AI says <strong>{RISK_NAMES[ml_pred]} ({ml_conf:.1f}%)</strong></div>
+              <div>Final alert uses the stricter level: <strong>{RISK_NAMES[final_risk]}</strong></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
     if history_df is not None and len(history_df) > 1:
