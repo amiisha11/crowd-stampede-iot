@@ -361,6 +361,20 @@ if light_mode:
           }
           .decision-box .dec-title { font-weight: 700; color: #1d4ed8 !important; margin-bottom: 4px; }
           .decision-box div { color: #1e293b !important; }
+          [data-testid="stMetricDelta"] {
+            background-color: #e6f7f0 !important;
+            color: #0f5132 !important;
+            border: 1px solid #b7e4cf;
+            border-radius: 999px;
+            padding: 2px 10px;
+            width: fit-content;
+          }
+          [data-testid="stMetricDelta"] svg { fill: #0f5132 !important; }
+          .circuit-wrap {
+            background: #ffffff; border: 1px solid #d8dce3; border-radius: 12px;
+            padding: 16px; margin: 12px 0 18px; overflow-x: auto;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+          }
         </style>
         """,
         unsafe_allow_html=True,
@@ -401,6 +415,10 @@ else:
             color: #e2e8f0;
           }
           .decision-box .dec-title { font-weight: 700; color: #60a5fa; margin-bottom: 4px; }
+          .circuit-wrap {
+            background: #111214; border: 1px solid #24262b; border-radius: 12px;
+            padding: 16px; margin: 12px 0 18px; overflow-x: auto;
+          }
         </style>
         """,
         unsafe_allow_html=True,
@@ -583,7 +601,7 @@ with tab_results:
         k1.metric("Best Model", best_row["Model"])
         k2.metric("Best F1-Score", f"{best_row['F1-Score (%)']}%")
         k3.metric("Test Accuracy", f"{best_row['Test Accuracy (%)']}%")
-        k4.metric("Fastest Inference", "Decision Tree (0.0028 ms)")
+        k4.metric("Fastest Inference", "Decision Tree", "0.0028 ms / sample", delta_color="off")
         st.dataframe(res_df, use_container_width=True, hide_index=True)
     else:
         st.warning("model_comparison_results.csv not found in ml/outputs.")
@@ -741,6 +759,114 @@ with tab_arch:
         }}
         """,
         use_container_width=True,
+    )
+
+    st.subheader("ESP32 Circuit Diagram & Pinout")
+    svg_bg = "#f8fafc" if light_mode else "#0d0e10"
+    svg_card = "#ffffff" if light_mode else "#16181d"
+    svg_mcu = "#e6f7f0" if light_mode else "#122921"
+    svg_mcu_bd = "#0d9488" if light_mode else "#2dd4bf"
+    svg_bd = "#cbd5e1" if light_mode else "#2d3139"
+    svg_txt = "#0f172a" if light_mode else "#f1f5f9"
+    svg_sub = "#475569" if light_mode else "#94a3b8"
+
+    st.markdown(
+        f"""
+        <div class="circuit-wrap">
+          <svg viewBox="0 0 960 440" width="100%" style="max-width:960px; display:block; margin:0 auto; font-family:Inter,Segoe UI,sans-serif;">
+            <rect x="0" y="0" width="960" height="440" rx="10" fill="{svg_bg}" />
+
+            <!-- Wires: Left Inputs to ESP32 -->
+            <line x1="250" y1="68"  x2="375" y2="120" stroke="#0d9488" stroke-width="2.2" />
+            <line x1="250" y1="146" x2="375" y2="165" stroke="#ca8a04" stroke-width="2.2" />
+            <line x1="250" y1="224" x2="375" y2="215" stroke="#7c3aed" stroke-width="2.2" />
+            <line x1="250" y1="302" x2="375" y2="270" stroke="#ea580c" stroke-width="2.2" />
+            <line x1="250" y1="380" x2="375" y2="320" stroke="#64748b" stroke-width="2.2" />
+
+            <!-- Wires: ESP32 to Right Sensors & Actuators -->
+            <line x1="585" y1="120" x2="710" y2="68"  stroke="#2563eb" stroke-width="2.2" />
+            <line x1="585" y1="175" x2="710" y2="152" stroke="#0891b2" stroke-width="2.2" />
+            <line x1="585" y1="230" x2="710" y2="236" stroke="#0891b2" stroke-width="2.2" />
+            <line x1="585" y1="285" x2="710" y2="320" stroke="#16a34a" stroke-width="2.2" />
+            <line x1="585" y1="335" x2="710" y2="394" stroke="#dc2626" stroke-width="2.2" />
+
+            <!-- Left Column: Input Sensors -->
+            <rect x="24" y="34" width="226" height="64" rx="8" fill="{svg_card}" stroke="#0d9488" stroke-width="1.6" />
+            <text x="38" y="58" fill="{svg_txt}" font-size="13" font-weight="700">Pot 1: Drone Density</text>
+            <text x="38" y="78" fill="{svg_sub}" font-size="11">ADC1 · GPIO 34 · 3.3V / GND</text>
+
+            <rect x="24" y="112" width="226" height="64" rx="8" fill="{svg_card}" stroke="#ca8a04" stroke-width="1.6" />
+            <text x="38" y="136" fill="{svg_txt}" font-size="13" font-weight="700">Pot 2: Panic Noise (dB)</text>
+            <text x="38" y="156" fill="{svg_sub}" font-size="11">ADC1 · GPIO 35 · 3.3V / GND</text>
+
+            <rect x="24" y="190" width="226" height="64" rx="8" fill="{svg_card}" stroke="#7c3aed" stroke-width="1.6" />
+            <text x="38" y="214" fill="{svg_txt}" font-size="13" font-weight="700">MPU6050 Vibration IMU</text>
+            <text x="38" y="234" fill="{svg_sub}" font-size="11">I2C (0x68) · SDA 21 / SCL 22</text>
+
+            <rect x="24" y="268" width="226" height="64" rx="8" fill="{svg_card}" stroke="#ea580c" stroke-width="1.6" />
+            <text x="38" y="292" fill="{svg_txt}" font-size="13" font-weight="700">DHT22 Temp &amp; Humidity</text>
+            <text x="38" y="312" fill="{svg_sub}" font-size="11">1-Wire · GPIO 4 · 3.3V / GND</text>
+
+            <rect x="24" y="346" width="226" height="64" rx="8" fill="{svg_card}" stroke="#64748b" stroke-width="1.6" />
+            <text x="38" y="370" fill="{svg_txt}" font-size="13" font-weight="700">PIR Motion Sensor</text>
+            <text x="38" y="390" fill="{svg_sub}" font-size="11">Digital · GPIO 27 · 5V / GND</text>
+
+            <!-- Center: ESP32 DevKit v1 -->
+            <rect x="375" y="72" width="210" height="305" rx="12" fill="{svg_mcu}" stroke="{svg_mcu_bd}" stroke-width="2.5" />
+            <text x="480" y="108" text-anchor="middle" fill="{svg_txt}" font-size="16" font-weight="800">ESP32 DevKit v1</text>
+            <text x="480" y="128" text-anchor="middle" fill="{svg_sub}" font-size="11">Dual-Core MCU · Wi-Fi + MQTT</text>
+            <line x1="395" y1="142" x2="565" y2="142" stroke="{svg_bd}" stroke-width="1" />
+            <text x="392" y="166" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 34 ← Density</text>
+            <text x="392" y="186" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 35 ← Noise</text>
+            <text x="392" y="206" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 21/22 ↔ I2C Bus</text>
+            <text x="392" y="226" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 4  ← DHT22</text>
+            <text x="392" y="246" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 27 ← PIR</text>
+            <text x="392" y="266" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 18/19 ↔ Gate In</text>
+            <text x="392" y="286" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 16/17 ↔ Gate Out</text>
+            <text x="392" y="306" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 25/26/33 → LEDs</text>
+            <text x="392" y="326" fill="{svg_txt}" font-size="11" font-family="Consolas,monospace">GPIO 32 → Buzzer</text>
+            <text x="480" y="358" text-anchor="middle" fill="{svg_mcu_bd}" font-size="11" font-weight="700">3.3V Logic · Common GND</text>
+
+            <!-- Right Column: OLED, Gates, Actuators -->
+            <rect x="710" y="34" width="226" height="64" rx="8" fill="{svg_card}" stroke="#2563eb" stroke-width="1.6" />
+            <text x="724" y="58" fill="{svg_txt}" font-size="13" font-weight="700">SSD1306 OLED Display</text>
+            <text x="724" y="78" fill="{svg_sub}" font-size="11">I2C (0x3C) · Shared SDA 21/SCL 22</text>
+
+            <rect x="710" y="118" width="226" height="64" rx="8" fill="{svg_card}" stroke="#0891b2" stroke-width="1.6" />
+            <text x="724" y="142" fill="{svg_txt}" font-size="13" font-weight="700">HC-SR04 Entry Gate</text>
+            <text x="724" y="162" fill="{svg_sub}" font-size="11">TRIG 18 / ECHO 19 · 5V / GND</text>
+
+            <rect x="710" y="202" width="226" height="64" rx="8" fill="{svg_card}" stroke="#0891b2" stroke-width="1.6" />
+            <text x="724" y="226" fill="{svg_txt}" font-size="13" font-weight="700">HC-SR04 Exit Gate</text>
+            <text x="724" y="246" fill="{svg_sub}" font-size="11">TRIG 16 / ECHO 17 · 5V / GND</text>
+
+            <rect x="710" y="286" width="226" height="64" rx="8" fill="{svg_card}" stroke="#16a34a" stroke-width="1.6" />
+            <text x="724" y="310" fill="{svg_txt}" font-size="13" font-weight="700">Status LEDs (G / Y / R)</text>
+            <text x="724" y="330" fill="{svg_sub}" font-size="11">GPIO 25 / 26 / 33 via 220Ω</text>
+
+            <rect x="710" y="366" width="226" height="54" rx="8" fill="{svg_card}" stroke="#dc2626" stroke-width="1.6" />
+            <text x="724" y="390" fill="{svg_txt}" font-size="13" font-weight="700">Piezo Alarm Buzzer</text>
+            <text x="724" y="408" fill="{svg_sub}" font-size="11">GPIO 32 (+) / GND (-) · PWM</text>
+          </svg>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        """
+        <div class="guide-box">
+          <h3>Circuit Explanation</h3>
+          <ul>
+            <li><strong>ADC1 Analog Inputs (GPIO 34 &amp; 35):</strong> Potentiometers simulating Drone Density and Panic Noise are wired to ADC1 pins because ESP32 disables ADC2 while Wi-Fi is active.</li>
+            <li><strong>Shared I2C Bus (GPIO 21 SDA, GPIO 22 SCL):</strong> Both the MPU6050 IMU (<code>0x68</code>) and SSD1306 OLED (<code>0x3C</code>) share two pins without conflict using separate hex addresses.</li>
+            <li><strong>Bidirectional Gate Counting (GPIO 18/19 &amp; 16/17):</strong> Two HC-SR04 ultrasonic sensors measure crossings under 80 cm with rising-edge detection to compute net crowd inflow.</li>
+            <li><strong>Environment &amp; Motion (GPIO 4 &amp; 27):</strong> DHT22 provides temperature and humidity for Heat Index calculation, while PIR confirms crowd movement in the zone.</li>
+            <li><strong>Local Failsafe Actuators (GPIO 25, 26, 33, 32):</strong> Green/Yellow/Red LEDs (each protected by a 220Ω resistor) and the Piezo Buzzer trigger immediately on-device even if Wi-Fi drops.</li>
+          </ul>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 # ============================ TAB 5: GUIDE & HELP ============================
