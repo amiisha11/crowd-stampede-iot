@@ -23,6 +23,7 @@ import paho.mqtt.client as mqtt
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 from sklearn.ensemble import RandomForestClassifier
 
 # ============================ PAGE CONFIG ============================
@@ -312,7 +313,7 @@ PLOTLY_TEMPLATE = "plotly_white" if light_mode else "plotly_dark"
 shimmer_grad = (
     "linear-gradient(90deg, #00ABE4, #60d5ff, #0077a8, #00ABE4)"
     if light_mode
-    else "linear-gradient(90deg, #DDD0C8, #f3ece7, #b8a69a, #DDD0C8)"
+    else "linear-gradient(90deg, #ffffff, #52525b, #ffffff, #52525b)"
 )
 st.markdown(
     f"""
@@ -500,6 +501,11 @@ if light_mode:
             padding: 16px; margin: 12px 0 18px; overflow-x: auto;
             box-shadow: 0 2px 8px rgba(0,171,228,0.07);
           }
+          .q-footer {
+            margin-top: 32px; padding: 14px 18px; border-top: 1px solid #c7ddf5;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            color: #475569; font-size: 0.82rem;
+          }
         </style>
         """,
         unsafe_allow_html=True,
@@ -508,101 +514,220 @@ else:
     st.markdown(
         """
         <style>
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
           .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
-            background-color: #323232 !important; color: #F5F0EC !important;
+            background-color: #000000 !important; color: #FFFFFF !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
           }
           [data-testid="stSidebar"], [data-testid="stSidebar"] > div {
-            background-color: #262626 !important; color: #F5F0EC !important;
-            border-right: 1px solid #484441;
+            background-color: #070707 !important; color: #FFFFFF !important;
+            border-right: 1px solid #1f1f22;
           }
-          .stApp h1, .stApp h2, .stApp h3 { color: #DDD0C8 !important; }
+          .stApp h1, .stApp h2, .stApp h3 {
+            color: #FFFFFF !important; letter-spacing: -0.02em; font-weight: 700;
+          }
+          .stApp p, .stApp li, .stApp label, [data-testid="stMetricValue"] {
+            color: #F4F4F5 !important;
+          }
+          [data-testid="stMetricLabel"] { color: #A1A1AA !important; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
+          button[data-baseweb="tab"] {
+            color: #71717A !important; font-weight: 500;
+          }
           button[data-baseweb="tab"][aria-selected="true"] {
-            color: #DDD0C8 !important;
-            border-bottom-color: #DDD0C8 !important;
+            color: #FFFFFF !important;
+            border-bottom-color: #FFFFFF !important;
           }
           .risk-card {
-            padding: 18px 22px; border-radius: 12px;
-            border: 1px solid #4a4542; background: #262626;
+            padding: 20px 24px; border-radius: 14px;
+            border: 1px solid #27272a; background: #09090b;
             margin-bottom: 16px;
           }
-          .risk-title { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
-          .risk-sub { color: #DDD0C8; font-size: 0.95rem; }
-          .eyebrow { color: #b8aba3; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+          .risk-title { font-size: 1.85rem; font-weight: 800; margin: 4px 0; letter-spacing: -0.02em; }
+          .risk-sub { color: #a1a1aa; font-size: 0.95rem; }
+          .eyebrow { color: #71717a; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
           .arch-card {
-            background: #262626; border: 1px solid #4a4542; border-radius: 12px;
-            padding: 16px 18px; height: 100%;
+            background: #09090b; border: 1px solid #27272a; border-radius: 14px;
+            padding: 18px 20px; height: 100%;
           }
+          .arch-card:hover { border-color: #52525b !important; }
           .arch-head {
-            padding: 9px 13px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px;
+            padding: 9px 14px; border-radius: 999px; font-weight: 600; font-size: 0.85rem; margin-bottom: 14px;
+            letter-spacing: 0.02em; text-align: center;
           }
-          .arch-h1 { background: #3b3734; color: #DDD0C8; border: 1px solid #DDD0C8; }
-          .arch-h2 { background: #DDD0C8; color: #323232; border: 1px solid #DDD0C8; }
-          .arch-h3 { background: #3b3734; color: #F5F0EC; border: 1px solid #7d736c; }
-          .arch-card ul { margin: 0; padding-left: 18px; color: #e8e0da; font-size: 0.92rem; line-height: 1.65; }
+          .arch-h1 { background: #141417; color: #FFFFFF; border: 1px solid #3f3f46; }
+          .arch-h2 { background: #FFFFFF; color: #000000; border: 1px solid #FFFFFF; }
+          .arch-h3 { background: #141417; color: #e4e4e7; border: 1px solid #3f3f46; }
+          .arch-card ul { margin: 0; padding-left: 18px; color: #d4d4d8; font-size: 0.9rem; line-height: 1.7; }
           .guide-box {
-            background: #262626; border: 1px solid #4a4542; border-left: 4px solid #DDD0C8; border-radius: 12px;
-            padding: 18px 22px; margin-bottom: 16px;
+            background: #09090b; border: 1px solid #27272a; border-radius: 14px;
+            padding: 20px 24px; margin-bottom: 16px;
           }
-          .guide-box h3 { margin: 0 0 10px; font-size: 1.15rem; color: #DDD0C8 !important; }
-          .guide-box p, .guide-box li { color: #e8e0da; line-height: 1.65; font-size: 0.95rem; }
+          .guide-box:hover { border-color: #52525b !important; }
+          .guide-box h3 { margin: 0 0 10px; font-size: 1.1rem; color: #FFFFFF !important; }
+          .guide-box p, .guide-box li { color: #a1a1aa; line-height: 1.68; font-size: 0.94rem; }
           .guide-box ul, .guide-box ol { margin: 0; padding-left: 20px; }
           .decision-box {
-            background: #262626; border: 1px solid #4a4542; border-left: 4px solid #DDD0C8; border-radius: 10px;
-            padding: 14px 16px; margin-top: 10px; line-height: 1.7; font-size: 0.92rem;
-            color: #F5F0EC;
+            background: #09090b; border: 1px solid #27272a; border-left: 3px solid #FFFFFF; border-radius: 12px;
+            padding: 15px 18px; margin-top: 10px; line-height: 1.75; font-size: 0.92rem;
+            color: #e4e4e7;
           }
-          .decision-box .dec-title { font-weight: 700; color: #DDD0C8; margin-bottom: 4px; }
+          .decision-box .dec-title { font-weight: 700; color: #FFFFFF; margin-bottom: 4px; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.08em; }
           [data-testid="stMetricDelta"] {
-            background-color: #262626 !important;
-            color: #DDD0C8 !important;
-            border: 1px solid #DDD0C8;
+            background-color: #141417 !important;
+            color: #FFFFFF !important;
+            border: 1px solid #3f3f46;
             border-radius: 999px;
             padding: 2px 10px;
             width: fit-content;
           }
-          [data-testid="stMetricDelta"] svg { fill: #DDD0C8 !important; }
+          [data-testid="stMetricDelta"] svg { fill: #FFFFFF !important; }
           [data-testid="stButton"] button, [data-testid="stDownloadButton"] button {
-            background-color: #DDD0C8 !important;
-            color: #323232 !important;
-            border: 1px solid #c7b8ae !important;
-            border-radius: 8px !important;
+            background-color: #FFFFFF !important;
+            color: #000000 !important;
+            border: 1px solid #FFFFFF !important;
+            border-radius: 999px !important;
             font-weight: 600 !important;
+            padding: 6px 18px !important;
           }
           [data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover {
-            background-color: #ebe2dc !important;
-            border-color: #DDD0C8 !important;
+            background-color: #e4e4e7 !important;
+            border-color: #e4e4e7 !important;
           }
           [data-testid="stTextInput"] input, [data-baseweb="select"] > div {
-            background-color: #262626 !important;
-            color: #F5F0EC !important;
-            border: 1px solid #57514d !important;
+            background-color: #09090b !important;
+            color: #FFFFFF !important;
+            border: 1px solid #27272a !important;
+            border-radius: 10px !important;
           }
           .stApp code {
-            background-color: #3b3734 !important;
-            color: #DDD0C8 !important;
-            padding: 2px 6px; border-radius: 5px;
+            background-color: #18181b !important;
+            color: #f4f4f5 !important;
+            border: 1px solid #27272a;
+            padding: 2px 6px; border-radius: 6px;
           }
           .status-box {
-            border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;
-            font-size: 0.93rem; line-height: 1.65;
+            border-radius: 12px; padding: 15px 18px; margin-bottom: 14px;
+            font-size: 0.92rem; line-height: 1.65;
           }
-          .status-ok   { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #22c55e; color: #F5F0EC; }
-          .status-info { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #DDD0C8; color: #e8e0da; }
-          .status-warn { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #eab308; color: #fde68a; }
-          .status-err  { background: #262626; border: 1px solid #4a4542; border-left: 4px solid #ef4444; color: #fca5a5; }
+          .status-ok   { background: #09090b; border: 1px solid #27272a; border-left: 3px solid #22c55e; color: #f4f4f5; }
+          .status-info { background: #09090b; border: 1px solid #27272a; border-left: 3px solid #FFFFFF; color: #d4d4d8; }
+          .status-warn { background: #09090b; border: 1px solid #27272a; border-left: 3px solid #eab308; color: #fde68a; }
+          .status-err  { background: #09090b; border: 1px solid #27272a; border-left: 3px solid #ef4444; color: #fca5a5; }
           .status-box ol { margin: 8px 0 0; padding-left: 20px; }
           .circuit-wrap {
-            background: #262626; border: 1px solid #4a4542; border-radius: 12px;
+            background: #09090b; border: 1px solid #27272a; border-radius: 14px;
             padding: 16px; margin: 12px 0 18px; overflow-x: auto;
+          }
+          .q-footer {
+            margin-top: 32px; padding: 14px 18px; border-top: 1px solid #1f1f22;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            color: #71717a; font-size: 0.82rem;
           }
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-# ============================ HEADER & TABS ============================
-st.title("Intelligent Crowd Density & Stampede Prediction")
-st.caption("Autonomous Drones · ESP32 IoT · MQTT · Machine Learning Command Center")
+# ============================ QRONOS-INSPIRED HERO CANVAS ============================
+hero_bg = "#FFFFFF" if light_mode else "#000000"
+hero_bd = "#c7ddf5" if light_mode else "#27272a"
+hero_title = "#0f172a" if light_mode else "#FFFFFF"
+hero_sub = "#475569" if light_mode else "#a1a1aa"
+hero_dot = "#00ABE4" if light_mode else "#ffffff"
+hero_pill_bg = "#E9F1FA" if light_mode else "#111113"
+hero_pill_txt = "#0077a8" if light_mode else "#e4e4e7"
+hero_pill_bd = "#00ABE4" if light_mode else "#27272a"
+
+components.html(
+    f"""
+    <div style="position:relative; width:100%; height:235px; border-radius:16px; overflow:hidden;
+                background:{hero_bg}; border:1px solid {hero_bd}; font-family:Inter,-apple-system,sans-serif;">
+      <canvas id="qronosCanvas" style="position:absolute; inset:0; width:100%; height:100%;"></canvas>
+      <div style="position:relative; z-index:2; height:100%; display:flex; flex-direction:column;
+                  justify-content:space-between; padding:22px 28px; box-sizing:border-box;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase;
+                       padding:4px 12px; border-radius:999px; background:{hero_pill_bg};
+                       color:{hero_pill_txt}; border:1px solid {hero_pill_bd};">
+            CROWDGUARD · AUTONOMOUS SAFETY ENGINE
+          </span>
+          <span style="font-size:11px; color:{hero_sub}; letter-spacing:0.06em;">
+            ZONE 1 · 1 HZ CLOSED LOOP
+          </span>
+        </div>
+        <div style="max-width:740px;">
+          <div style="font-size:28px; font-weight:800; line-height:1.15; letter-spacing:-0.025em; color:{hero_title};">
+            Intelligent Crowd Density &amp; Stampede Prediction
+          </div>
+          <div style="font-size:13.5px; color:{hero_sub}; margin-top:8px; line-height:1.5;">
+            Coordinate aerial drone density, ESP32 ground sensors, and Random Forest inference in real time.
+          </div>
+        </div>
+        <div style="overflow:hidden; white-space:nowrap; border-top:1px solid {hero_bd}; padding-top:10px;">
+          <div id="marquee" style="display:inline-block; font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+                                   color:{hero_sub}; animation: mq 24s linear infinite;">
+            ESP32 DEVKIT · WOKWI SIMULATOR · MQTT HIVEMQ · RANDOM FOREST (89.64% F1) · ISOLATION FOREST · DHT22 · MPU6050 IMU · HC-SR04 GATES · SSD1306 OLED · PYTHON SCIKIT-LEARN · STREAMLIT CLOUD ·&nbsp;
+            ESP32 DEVKIT · WOKWI SIMULATOR · MQTT HIVEMQ · RANDOM FOREST (89.64% F1) · ISOLATION FOREST · DHT22 · MPU6050 IMU · HC-SR04 GATES · SSD1306 OLED · PYTHON SCIKIT-LEARN · STREAMLIT CLOUD ·
+          </div>
+        </div>
+      </div>
+    </div>
+    <style>
+      body {{ margin: 0; background: transparent; overflow: hidden; }}
+      @keyframes mq {{ 0% {{ transform: translateX(0); }} 100% {{ transform: translateX(-50%); }} }}
+    </style>
+    <script>
+      const canvas = document.getElementById('qronosCanvas');
+      const ctx = canvas.getContext('2d');
+      let w, h, t = 0;
+      function resize() {{
+        w = canvas.width = canvas.offsetWidth * (window.devicePixelRatio || 1);
+        h = canvas.height = canvas.offsetHeight * (window.devicePixelRatio || 1);
+      }}
+      resize();
+      window.addEventListener('resize', resize);
+
+      const RINGS = 16, PTS = 36;
+      function draw() {{
+        ctx.clearRect(0, 0, w, h);
+        const cx = w * 0.78, cy = h * 0.48;
+        const maxR = Math.min(w, h) * 0.72;
+        for (let r = 0; r < RINGS; r++) {{
+          const p = r / (RINGS - 1);
+          const radius = maxR * (0.16 + 0.84 * p);
+          const spin = t * (0.45 - p * 0.25) + p * 2.4;
+          const alpha = (1 - p * 0.72) * 0.42;
+          ctx.strokeStyle = '{hero_dot}';
+          ctx.globalAlpha = alpha * 0.35;
+          ctx.beginPath();
+          for (let i = 0; i <= PTS; i++) {{
+            const a = (i / PTS) * Math.PI * 2 + spin;
+            const x = cx + Math.cos(a) * radius;
+            const y = cy + Math.sin(a) * radius * 0.42 + (p - 0.5) * h * 0.28;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }}
+          ctx.stroke();
+
+          ctx.fillStyle = '{hero_dot}';
+          ctx.globalAlpha = alpha;
+          for (let i = 0; i < PTS; i += 2) {{
+            const a = (i / PTS) * Math.PI * 2 + spin;
+            const x = cx + Math.cos(a) * radius;
+            const y = cy + Math.sin(a) * radius * 0.42 + (p - 0.5) * h * 0.28;
+            ctx.beginPath();
+            ctx.arc(x, y, 1.5 * (window.devicePixelRatio || 1), 0, Math.PI * 2);
+            ctx.fill();
+          }}
+        }}
+        ctx.globalAlpha = 1;
+        t += 0.012;
+        requestAnimationFrame(draw);
+      }}
+      draw();
+    </script>
+    """,
+    height=245,
+)
 
 tab_live, tab_results, tab_data, tab_arch, tab_guide = st.tabs(
     ["Live AI Monitor", "AI Results", "Dataset Explorer", "Architecture", "Guide & Help"]
@@ -930,10 +1055,10 @@ with tab_arch:
         )
 
     st.subheader("End-to-End Closed-Loop Data Flow")
-    gv_fill = "#FFFFFF" if light_mode else "#262626"
-    gv_border = "#00ABE4" if light_mode else "#DDD0C8"
-    gv_text = "#0f172a" if light_mode else "#F5F0EC"
-    gv_edge = "#0077a8" if light_mode else "#DDD0C8"
+    gv_fill = "#FFFFFF" if light_mode else "#09090b"
+    gv_border = "#00ABE4" if light_mode else "#FFFFFF"
+    gv_text = "#0f172a" if light_mode else "#FFFFFF"
+    gv_edge = "#0077a8" if light_mode else "#a1a1aa"
     st.graphviz_chart(
         f"""
         digraph {{
@@ -1023,3 +1148,14 @@ with tab_guide:
         """,
         unsafe_allow_html=True,
     )
+
+# ============================ QRONOS STATUS FOOTER ============================
+st.markdown(
+    """
+    <div class="q-footer">
+      <span><span class="live-dot"></span>All crowd-safety monitoring systems operational</span>
+      <span>CrowdGuard · ESP32 · Drone · MQTT · Random Forest</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
